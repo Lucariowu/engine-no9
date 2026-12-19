@@ -65,6 +65,7 @@ def test_create_xlsx_preserves_diacritics_and_sum_formulas(tmp_path: Path, monke
         sheet_name=f"Buget MDL {RO_DIACRITICS}",
         headers=["Nr.", "Articol cheltuieli", "Sumă aprobată (MDL)", "Executat (MDL)"],
         rows=[
+            [],
             [1, "Echipamente rețea și servere Chișinău", 45000.0, 41250.5],
             [2, "Întreținere și asistență tehnică", 12500.0, 11800.0],
         ],

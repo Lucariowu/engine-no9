@@ -224,7 +224,9 @@ def create_xlsx(
     body_font = Font(name=DEFAULT_FONT, size=10, color="1E293B")
     total_font = Font(name=DEFAULT_FONT, size=10, bold=True, color=PRIMARY_HEX)
 
-    num_cols = max([len(headers)] + [len(r) for r in rows] + [1])
+    # Drop completely empty rows that small quantized models occasionally emit
+    clean_rows = [r for r in rows if any(cell not in (None, "") for cell in r)]
+    num_cols = max([len(headers)] + [len(r) for r in clean_rows] + [1])
 
     # Header row
     for col_idx, header in enumerate(headers, start=1):
@@ -236,7 +238,7 @@ def create_xlsx(
     ws.row_dimensions[1].height = 24
 
     # Data rows
-    for row_offset, row_values in enumerate(rows):
+    for row_offset, row_values in enumerate(clean_rows):
         excel_row = row_offset + 2
         is_alt = row_offset % 2 == 1
         for col_idx in range(1, num_cols + 1):
@@ -254,9 +256,9 @@ def create_xlsx(
 
     # Optional Excel =SUM(...) row
     valid_sum_cols = sorted({c for c in (sum_columns or []) if 0 <= c < num_cols})
-    if valid_sum_cols and rows:
+    if valid_sum_cols and clean_rows:
         first_data_row = 2
-        last_data_row = len(rows) + 1
+        last_data_row = len(clean_rows) + 1
         total_row = last_data_row + 1
         for col_idx in range(num_cols):
             cell = ws.cell(row=total_row, column=col_idx + 1)
@@ -276,7 +278,7 @@ def create_xlsx(
     for col_idx in range(1, num_cols + 1):
         col_letter = get_column_letter(col_idx)
         max_len = len(str(headers[col_idx - 1])) if col_idx - 1 < len(headers) else 8
-        for row_values in rows:
+        for row_values in clean_rows:
             if col_idx - 1 < len(row_values):
                 cell_str = str(row_values[col_idx - 1])
                 longest_line = max((len(line) for line in cell_str.splitlines()), default=0)
