@@ -1,0 +1,122 @@
+{
+  "generated_at": "2026-12-19T16:56:48.643009+00:00",
+  "reference_hardware": "AMD Ryzen 7 6800HS with Radeon Graphics | 14.84 GiB RAM | AMD Radeon RX 6800S (RADV NAVI23)",
+  "models": [
+    {
+      "id": "qwen25-3b-ro-dyn-iq3xxs",
+      "name": "Qwen2.5-3B RO-Full Dynamic IQ3_XXS",
+      "base_model": "Qwen/Qwen2.5-3B-Instruct",
+      "calibration": "ro_full",
+      "quant_type": "IQ3_XXS-RO-Dyn",
+      "file_path": "artifacts/qwen25-3b-ro-dyn-iq3xxs.gguf",
+      "size_mb": 1439.74,
+      "ram_mb": 337.2,
+      "ppl_ro": 9.8192,
+      "kl_div_ro": 0.141292,
+      "ro_words_per_sec": 37.38,
+      "qa_accuracy_pct": 27.3,
+      "tool_accuracy_pct": 75.0
+    },
+    {
+      "id": "qwen25-3b-en-iq3xxs",
+      "name": "Qwen2.5-3B EN Baseline IQ3_XXS (Size-Matched)",
+      "base_model": "Qwen/Qwen2.5-3B-Instruct",
+      "calibration": "en_baseline",
+      "quant_type": "IQ3_XXS-EN-Matched",
+      "file_path": "artifacts/qwen25-3b-en-iq3xxs.gguf",
+      "size_mb": 1439.74,
+      "ram_mb": 337.3,
+      "ppl_ro": 10.0519,
+      "kl_div_ro": 0.1716,
+      "ro_words_per_sec": 35.29,
+      "qa_accuracy_pct": 22.7,
+      "tool_accuracy_pct": 75.0
+    },
+    {
+      "id": "qwen25-3b-ro-general-iq3xxs",
+      "name": "Qwen2.5-3B RO-General IQ3_XXS (Size-Matched)",
+      "base_model": "Qwen/Qwen2.5-3B-Instruct",
+      "calibration": "ro_general",
+      "quant_type": "IQ3_XXS-RO-Gen",
+      "file_path": "artifacts/qwen25-3b-ro-general-iq3xxs.gguf",
+      "size_mb": 1439.72,
+      "ram_mb": 337.1,
+      "ppl_ro": 9.8164,
+      "kl_div_ro": 0.143464,
+      "ro_words_per_sec": 37.12,
+      "qa_accuracy_pct": 36.4,
+      "tool_accuracy_pct": 75.0
+    },
+    {
+      "id": "qwen25-3b-ro-legal-iq3xxs",
+      "name": "Qwen2.5-3B RO-Legal IQ3_XXS (Size-Matched)",
+      "base_model": "Qwen/Qwen2.5-3B-Instruct",
+      "calibration": "ro_legal",
+      "quant_type": "IQ3_XXS-RO-Legal",
+      "file_path": "artifacts/qwen25-3b-ro-legal-iq3xxs.gguf",
+      "size_mb": 1439.72,
+      "ram_mb": 337.1,
+      "ppl_ro": 9.9102,
+      "kl_div_ro": 0.145256,
+      "ro_words_per_sec": 35.72,
+      "qa_accuracy_pct": 27.3,
+      "tool_accuracy_pct": 100.0
+    },
+    {
+      "id": "qwen25-3b-ro-dyn-iq2m",
+      "name": "Qwen2.5-3B RO-Full Dynamic IQ2_M",
+      "base_model": "Qwen/Qwen2.5-3B-Instruct",
+      "calibration": "ro_full",
+      "quant_type": "IQ2_M-RO-Dyn",
+      "file_path": "artifacts/qwen25-3b-ro-dyn-iq2m.gguf",
+      "size_mb": 1314.34,
+      "ram_mb": 334.6,
+      "ppl_ro": 10.532,
+      "kl_div_ro": 0.233678,
+      "ro_words_per_sec": 35.88,
+      "qa_accuracy_pct": 27.3,
+      "tool_accuracy_pct": 75.0
+    },
+    {
+      "id": "qwen25-3b-en-iq2m",
+      "name": "Qwen2.5-3B EN Baseline IQ2_M (Size-Matched)",
+      "base_model": "Qwen/Qwen2.5-3B-Instruct",
+      "calibration": "en_baseline",
+      "quant_type": "IQ2_M-EN-Matched",
+      "file_path": "artifacts/qwen25-3b-en-iq2m.gguf",
+      "size_mb": 1314.34,
+      "ram_mb": 337.1,
+      "ppl_ro": 10.7266,
+      "kl_div_ro": 0.259485,
+      "ro_words_per_sec": 36.21,
+      "qa_accuracy_pct": 40.9,
+      "tool_accuracy_pct": 75.0
+    }
+  ],
+  "cross_task_matrix": [
+    {
+      "calibration": "en_baseline",
+      "general_ppl": 12.2739,
+      "legal_ppl": 7.8299,
+      "tool_acc_pct": 75.0
+    },
+    {
+      "calibration": "ro_general",
+      "general_ppl": 11.8646,
+      "legal_ppl": 7.7683,
+      "tool_acc_pct": 75.0
+    },
+    {
+      "calibration": "ro_legal",
+      "general_ppl": 11.9947,
+      "legal_ppl": 7.8256,
+      "tool_acc_pct": 100.0
+    },
+    {
+      "calibration": "ro_full",
+      "general_ppl": 11.9085,
+      "legal_ppl": 7.7299,
+      "tool_acc_pct": 75.0
+    }
+  ]
+}

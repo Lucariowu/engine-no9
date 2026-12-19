@@ -1,0 +1,329 @@
+[
+  {
+    "id": "qa_01",
+    "category": "general",
+    "prompt": "Care este capitala Republicii Moldova și care este moneda națională oficială?",
+    "expected_keywords": [
+      "Chișinău",
+      "leu"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_02",
+    "category": "general",
+    "prompt": "Numiți cele două râuri principale care formează granițele naturale ale Republicii Moldova la est și la vest.",
+    "expected_keywords": [
+      "Nistru",
+      "Prut"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_03",
+    "category": "general",
+    "prompt": "Ce instituție emite bancnotele și monedele naționale în Republica Moldova?",
+    "expected_keywords": [
+      "Banca Națională"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_04",
+    "category": "general",
+    "prompt": "Când și-a proclamat Republica Moldova independența?",
+    "expected_keywords": [
+      "27 august 1991"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_05",
+    "category": "general",
+    "prompt": "Care este cel mai mare oraș din nordul Republicii Moldova?",
+    "expected_keywords": [
+      "Bălți"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_06",
+    "category": "general",
+    "prompt": "Care este limba oficială a Republicii Moldova conform legislației în vigoare?",
+    "expected_keywords": [
+      "română"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_07",
+    "category": "general",
+    "prompt": "Numiți renumita vinărie subterană situată la nord de Chișinău, cunoscută pentru galerii întinse în calcar.",
+    "expected_keywords": [
+      "Cricova"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_08",
+    "category": "general",
+    "prompt": "Care este principalul poet național celebrat atât în România, cât și în Republica Moldova, autorul poemului „Luceafărul”?",
+    "expected_keywords": [
+      "Mihai Eminescu"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_09",
+    "category": "general",
+    "prompt": "În ce regiune geografică a Europei se află Republica Moldova și care sunt cele două țări vecine ale sale?",
+    "expected_keywords": [
+      "România",
+      "Ucraina"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_10",
+    "category": "general",
+    "prompt": "Ce reprezintă abrevierea UTM în învățământul superior din Republica Moldova?",
+    "expected_keywords": [
+      "Universitatea Tehnică"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_11",
+    "category": "general",
+    "prompt": "Cum se numește autoritatea autonomă teritorială din sudul Republicii Moldova cu centrul administrativ la Comrat?",
+    "expected_keywords": [
+      "Găgăuzia"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_12",
+    "category": "general",
+    "prompt": "Numiți cetatea medievală de pe malul Nistrului asociată cu domnia lui Ștefan cel Mare și situată în nord-estul țării.",
+    "expected_keywords": [
+      "Soroca"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_13",
+    "category": "legal",
+    "prompt": "Care este organul reprezentativ suprem al poporului Republicii Moldova și unica autoritate legislativă a statului?",
+    "expected_keywords": [
+      "Parlament"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_14",
+    "category": "legal",
+    "prompt": "Câți deputați fac parte din Parlamentul Republicii Moldova și pentru ce durată este mandatul lor?",
+    "expected_keywords": [
+      "101",
+      "4 ani"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_15",
+    "category": "legal",
+    "prompt": "Care este cota standard a Taxei pe Valoarea Adăugată (TVA) în Republica Moldova conform Codului Fiscal?",
+    "expected_keywords": [
+      "20%"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_16",
+    "category": "legal",
+    "prompt": "Care este cota unică a impozitului pe venit pentru persoanele fizice în Republica Moldova?",
+    "expected_keywords": [
+      "12%"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_17",
+    "category": "legal",
+    "prompt": "Care este durata normală a timpului de muncă săptămânal stabilită de Codul Muncii al Republicii Moldova?",
+    "expected_keywords": [
+      "40"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_18",
+    "category": "legal",
+    "prompt": "Câte zile calendaristice constituie durata minimă a concediului de odihnă anual plătit în Republica Moldova?",
+    "expected_keywords": [
+      "28"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_19",
+    "category": "legal",
+    "prompt": "Pe ce perioadă este ales Președintele Republicii Moldova conform Constituției?",
+    "expected_keywords": [
+      "4 ani"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_20",
+    "category": "legal",
+    "prompt": "Ce instanță este unica autoritate de jurisdicție constituțională în Republica Moldova?",
+    "expected_keywords": [
+      "Curtea Constituțională"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_21",
+    "category": "legal",
+    "prompt": "La ce dată a fost adoptată Constituția Republicii Moldova?",
+    "expected_keywords": [
+      "29 iulie 1994"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_22",
+    "category": "legal",
+    "prompt": "Ce formă de guvernământ are Republica Moldova potrivit Constituției sale?",
+    "expected_keywords": [
+      "republică"
+    ],
+    "expected_tool": null,
+    "required_args": []
+  },
+  {
+    "id": "qa_23",
+    "category": "tool",
+    "prompt": "Creează un raport oficial în format DOCX pentru Ministerul Educației privind lansarea programului național de laboratoare AI în licee, cu bugetul de 1200000 MDL.",
+    "expected_keywords": [
+      "create_docx"
+    ],
+    "expected_tool": "create_docx",
+    "required_args": [
+      "filename",
+      "title"
+    ]
+  },
+  {
+    "id": "qa_24",
+    "category": "tool",
+    "prompt": "Întocmește o cerere formală Word (DOCX) către Agenția Servicii Publice pentru înregistrarea unei asociații obștești din Bălți numită „Codul Comunitar”.",
+    "expected_keywords": [
+      "create_docx"
+    ],
+    "expected_tool": "create_docx",
+    "required_args": [
+      "filename",
+      "title"
+    ]
+  },
+  {
+    "id": "qa_25",
+    "category": "tool",
+    "prompt": "Redactează un proces-verbal DOCX al ședinței Consiliului Local Taraclia despre instalarea stațiilor meteo agricole inteligente.",
+    "expected_keywords": [
+      "create_docx"
+    ],
+    "expected_tool": "create_docx",
+    "required_args": [
+      "filename",
+      "title"
+    ]
+  },
+  {
+    "id": "qa_26",
+    "category": "tool",
+    "prompt": "Generează un fișier Excel XLSX cu bugetul anual al unui startup IT din Chișinău: venituri 1800000 MDL, salarii 1100000 MDL, infrastructură cloud 140000 MDL.",
+    "expected_keywords": [
+      "create_xlsx"
+    ],
+    "expected_tool": "create_xlsx",
+    "required_args": [
+      "filename",
+      "headers",
+      "rows"
+    ]
+  },
+  {
+    "id": "qa_27",
+    "category": "tool",
+    "prompt": "Creează o foaie de calcul XLSX pentru evidența recoltei de struguri Fetească Neagră și Merlot pe trei parcele din raionul Ștefan Vodă.",
+    "expected_keywords": [
+      "create_xlsx"
+    ],
+    "expected_tool": "create_xlsx",
+    "required_args": [
+      "filename",
+      "headers",
+      "rows"
+    ]
+  },
+  {
+    "id": "qa_28",
+    "category": "tool",
+    "prompt": "Extrage în format JSON câmpurile cheie din factura fiscală nr. MD-9042 emisă de SRL Energia Sud (IDNO 1022600099114) către Spitalul din Cahul pentru suma totală de 84500 MDL cu TVA 20%.",
+    "expected_keywords": [
+      "create_json_extract"
+    ],
+    "expected_tool": "create_json_extract",
+    "required_args": [
+      "data"
+    ]
+  },
+  {
+    "id": "qa_29",
+    "category": "tool",
+    "prompt": "Parsează structurat în JSON următorul extras de contract: Contract nr. 55/A între Primăria Briceni și SRL Drumuri Nord (IDNO 1019604002218), valoare 415000 MDL, termen 6 luni.",
+    "expected_keywords": [
+      "create_json_extract"
+    ],
+    "expected_tool": "create_json_extract",
+    "required_args": [
+      "data"
+    ]
+  },
+  {
+    "id": "qa_30",
+    "category": "tool",
+    "prompt": "Transformă în JSON structurat această adeverință: Angajatul Gheorghe Cebanu activează ca inginer telecomunicații la ÎS Moldtelecom, salariu brut 29500 MDL.",
+    "expected_keywords": [
+      "create_json_extract"
+    ],
+    "expected_tool": "create_json_extract",
+    "required_args": [
+      "data"
+    ]
+  }
+]

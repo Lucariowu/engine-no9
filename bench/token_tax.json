@@ -1,0 +1,38 @@
+{
+  "sample_ro": "Constituția Republicii Moldova garantează dreptul cetățenilor la educație, sănătate și administrare publică transparentă. Fiecare primărie și instituție de învățământ trebuie să asigure protecția datelor personale, accesul echitabil la servicii digitale și respectarea strictă a legislației fiscale în vigoare.",
+  "sample_en": "The Constitution of the Republic of Moldova guarantees citizens the right to education, healthcare, and transparent public administration. Every municipality and educational institution must ensure personal data protection, equitable access to digital services, and strict compliance with applicable tax legislation.",
+  "tokenizers": [
+    {
+      "name": "Qwen2.5",
+      "ro_tokens": 99,
+      "en_tokens": 47,
+      "ro_words": 38,
+      "ro_fertility": 2.61,
+      "inflation_pct": 110.6
+    },
+    {
+      "name": "SmolLM2",
+      "ro_tokens": 129,
+      "en_tokens": 47,
+      "ro_words": 38,
+      "ro_fertility": 3.39,
+      "inflation_pct": 174.5
+    },
+    {
+      "name": "Mistral",
+      "ro_tokens": 104,
+      "en_tokens": 52,
+      "ro_words": 38,
+      "ro_fertility": 2.74,
+      "inflation_pct": 100.0
+    },
+    {
+      "name": "Gemma-2",
+      "ro_tokens": 73,
+      "en_tokens": 47,
+      "ro_words": 38,
+      "ro_fertility": 1.92,
+      "inflation_pct": 55.3
+    }
+  ]
+}
