@@ -130,3 +130,33 @@ def test_token_tax_json_matches_contract() -> None:
         }
         _assert_finite(tok["ro_fertility"], f"{tok['name']}.ro_fertility")
         _assert_finite(tok["inflation_pct"], f"{tok['name']}.inflation_pct")
+
+
+def test_quant_sweep_and_charts_exist() -> None:
+    sweep_path = BENCH_DIR / "sweep_quant_levels.json"
+    assert sweep_path.is_file(), "bench/sweep_quant_levels.json missing"
+    sweep = json.loads(sweep_path.read_text(encoding="utf-8"))
+    points = sweep.get("points", [])
+    assert len(points) >= 10, f"Expected >=10 sweep points, got {len(points)}"
+    covered_tiers = {p["quant_tier"] for p in points}
+    assert {"IQ2_XXS", "IQ2_M", "IQ3_XXS", "IQ3_M", "Q4_K_M"} <= covered_tiers
+    for p in points:
+        for k in ("size_mb", "bpw_approx", "general_ppl", "general_kld", "legal_ppl", "legal_kld", "avg_ppl", "avg_kld"):
+            _assert_finite(p[k], f"{p['quant_tier']}.{p['calibration']}.{k}")
+
+    charts_dir = BENCH_DIR / "charts"
+    expected_charts = [
+        "01_pareto_quant_sweep.png",
+        "02_cross_task_ablation.png",
+        "03_layer_sensitivity_heatmap.png",
+        "04_romanian_token_tax.png",
+        "05_scaling_and_rag_tools.png",
+    ]
+    for name in expected_charts:
+        cp = charts_dir / name
+        assert cp.is_file(), f"Missing chart: {cp}"
+        assert cp.stat().st_size > 20_000, f"Chart looks too small/empty: {cp}"
+
+    report = BENCH_DIR / "REPORT.md"
+    assert report.is_file() and report.stat().st_size > 500
+

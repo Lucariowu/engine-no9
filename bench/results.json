@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T16:56:48.643009+00:00",
+  "generated_at": "2026-12-19T19:34:19.458509+00:00",
   "reference_hardware": "AMD Ryzen 7 6800HS with Radeon Graphics | 14.84 GiB RAM | AMD Radeon RX 6800S (RADV NAVI23)",
   "models": [
     {
@@ -91,6 +91,51 @@
       "ro_words_per_sec": 36.21,
       "qa_accuracy_pct": 40.9,
       "tool_accuracy_pct": 75.0
+    },
+    {
+      "id": "qwen25-7b-ro-dyn-iq3xxs",
+      "name": "Qwen2.5-7B RO-Full Dynamic IQ3_XXS (3.0 GB)",
+      "base_model": "Qwen/Qwen2.5-7B-Instruct",
+      "calibration": "ro_full",
+      "quant_type": "IQ3_XXS-RO-Dyn",
+      "file_path": "artifacts/qwen25-7b-ro-dyn-iq3xxs.gguf",
+      "size_mb": 3072.0,
+      "ram_mb": 399.5,
+      "ppl_ro": 7.276,
+      "kl_div_ro": 0.173315,
+      "ro_words_per_sec": 19.84,
+      "qa_accuracy_pct": 45.5,
+      "tool_accuracy_pct": 100.0
+    },
+    {
+      "id": "qwen25-7b-en-iq3xxs",
+      "name": "Qwen2.5-7B EN Baseline IQ3_XXS (3.0 GB Matched)",
+      "base_model": "Qwen/Qwen2.5-7B-Instruct",
+      "calibration": "en_baseline",
+      "quant_type": "IQ3_XXS-EN-Matched",
+      "file_path": "artifacts/qwen25-7b-en-iq3xxs.gguf",
+      "size_mb": 3071.97,
+      "ram_mb": 391.2,
+      "ppl_ro": 7.3348,
+      "kl_div_ro": 0.190337,
+      "ro_words_per_sec": 20.33,
+      "qa_accuracy_pct": 36.4,
+      "tool_accuracy_pct": 100.0
+    },
+    {
+      "id": "qwen25-7b-ro-q4km",
+      "name": "Qwen2.5-7B RO-Full Q4_K_M (Demo Flagship)",
+      "base_model": "Qwen/Qwen2.5-7B-Instruct",
+      "calibration": "ro_full",
+      "quant_type": "Q4_K_M-RO-Cal",
+      "file_path": "artifacts/qwen25-7b-ro-q4km.gguf",
+      "size_mb": 4466.13,
+      "ram_mb": 467.4,
+      "ppl_ro": 6.629,
+      "kl_div_ro": 0.031739,
+      "ro_words_per_sec": 16.35,
+      "qa_accuracy_pct": 59.1,
+      "tool_accuracy_pct": 62.5
     }
   ],
   "cross_task_matrix": [
