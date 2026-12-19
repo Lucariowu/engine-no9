@@ -275,6 +275,7 @@ def compute_imatrix(
     chunks: int = 60,
     ctx_size: int = 512,
     gpu_device: str | None = None,
+    ngl: int = 99,
     process_output: bool = True,
     parse_special: bool = False,
     log_cb: LogCallback | None = None,
@@ -286,7 +287,7 @@ def compute_imatrix(
 
     out_path = Path(out_imatrix)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    dev_args = _resolve_device_args(gpu_device, ngl=99)
+    dev_args = _resolve_device_args(gpu_device, ngl=ngl)
 
     cmd = [
         str(imatrix_bin),
@@ -566,6 +567,7 @@ def quantize_model(
     tensor_type_flags: list[str] | None = None,
     target_size: str | None = None,
     threads: int | None = None,
+    allow_requantize: bool = False,
     write_modelfile: bool = True,
     log_cb: LogCallback | None = None,
 ) -> dict[str, Any]:
@@ -580,6 +582,8 @@ def quantize_model(
 
     # llama-quantize requires ALL options BEFORE positional args: model-f16 out type [nthreads]
     cmd = [str(quant_bin)]
+    if allow_requantize:
+        cmd.append("--allow-requantize")
     if imatrix_path is not None:
         cmd.extend(["--imatrix", str(imatrix_path)])
     if target_size is not None:
