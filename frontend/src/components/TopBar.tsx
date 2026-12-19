@@ -13,6 +13,7 @@ import type { AppStatus } from '../api';
 interface TopBarProps {
   status: AppStatus;
   statusStage: string;
+  backendConnected: boolean;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
   onLoadDemo: () => void;
@@ -23,6 +24,7 @@ interface TopBarProps {
 export function TopBar({
   status,
   statusStage,
+  backendConnected,
   sidebarOpen,
   onToggleSidebar,
   onLoadDemo,
@@ -59,7 +61,7 @@ export function TopBar({
     quantizing: {
       label: statusStage || 'Quantizing',
       pillClass: 'animate-m3-shimmer text-[#174EA6] ring-1 ring-[#1A73E8]/25',
-      dotClass: 'bg-[#1A73E8] animate-ping',
+      dotClass: 'bg-[#1A73E8]',
     },
     ready: {
       label: 'Ready',
@@ -103,23 +105,35 @@ export function TopBar({
           </div>
         </div>
 
-        {/* Center: Animated horizontal status pill */}
-        <div
-          role="status"
-          aria-live="polite"
-          className={`inline-flex max-w-full items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition-all duration-300 ${statusConfig.pillClass}`}
-        >
-          <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
-            {status === 'quantizing' && (
-              <span className="absolute inline-flex h-full w-full rounded-full bg-[#1A73E8] opacity-60 animate-ping" />
-            )}
-            <span
-              className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                status === 'quantizing' ? 'bg-[#1A73E8]' : statusConfig.dotClass
-              }`}
-            />
+        {/* Center: Animated horizontal status pill + backend mode pill */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="status"
+            aria-live="polite"
+            className={`inline-flex max-w-full items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition-all duration-300 ${statusConfig.pillClass}`}
+          >
+            <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+              {status === 'quantizing' && (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1A73E8] opacity-60" />
+              )}
+              <span
+                className={`relative inline-flex h-2.5 w-2.5 rounded-full ${statusConfig.dotClass}`}
+              />
+            </span>
+            <span className="truncate">
+              {status === 'quantizing' ? `Quantizing · ${statusStage}` : statusConfig.label}
+            </span>
+          </div>
+
+          <span
+            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
+              backendConnected
+                ? 'bg-emerald-100 text-emerald-900'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {backendConnected ? 'Live Backend' : 'Demo Mode'}
           </span>
-          <span className="truncate">{status === 'quantizing' ? `Quantizing · ${statusStage}` : statusConfig.label}</span>
         </div>
 
         {/* Right: Demo Preset + Export Dropdown */}

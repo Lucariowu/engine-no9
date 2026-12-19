@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import {
+  AlertCircle,
   BookOpenCheck,
   ChevronDown,
   Clock,
   FileSpreadsheet,
   FileText,
   Gauge,
+  Loader2,
 } from 'lucide-react';
 import { QUANT_LEVELS } from '../api';
 import type { ModelComparisonOutput, QuantLevelId } from '../api';
@@ -57,7 +59,7 @@ function MarkdownOutput({ content, ragEnabled }: { content: string; ragEnabled: 
       continue;
     }
 
-    // Markdown pipe table block
+    // Markdown pipe table block — wraps cleanly to avoid horizontal clipping
     if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
       const tableLines: string[] = [];
       while (i < lines.length) {
@@ -86,11 +88,14 @@ function MarkdownOutput({ content, ragEnabled }: { content: string; ragEnabled: 
             key={`table-${i}`}
             className="my-3 overflow-x-auto rounded-2xl ring-1 ring-slate-200/80"
           >
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-[13px]">
+            <table className="w-full table-auto divide-y divide-slate-200 text-left text-xs">
               <thead className="bg-[#F1F4F9] text-slate-700">
                 <tr>
                   {header.map((cell, ci) => (
-                    <th key={ci} className="whitespace-nowrap px-3 py-2 font-semibold">
+                    <th
+                      key={ci}
+                      className="whitespace-normal break-words px-2 py-1.5 font-semibold"
+                    >
                       {renderInline(cell, ragEnabled)}
                     </th>
                   ))}
@@ -100,7 +105,10 @@ function MarkdownOutput({ content, ragEnabled }: { content: string; ragEnabled: 
                 {body.map((row, ri) => (
                   <tr key={ri} className="hover:bg-slate-50/70">
                     {row.map((cell, ci) => (
-                      <td key={ci} className="px-3 py-2 text-slate-700 align-top">
+                      <td
+                        key={ci}
+                        className="break-words px-2 py-1.5 align-top text-slate-700"
+                      >
                         {renderInline(cell, ragEnabled)}
                       </td>
                     ))}
@@ -138,7 +146,10 @@ function MarkdownOutput({ content, ragEnabled }: { content: string; ragEnabled: 
         }
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="my-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
+        <ul
+          key={`ul-${i}`}
+          className="my-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700"
+        >
           {items.map((item, ii) => (
             <li key={ii}>{renderInline(item, ragEnabled)}</li>
           ))}
@@ -174,45 +185,67 @@ export function OutputColumn({
   return (
     <article
       aria-label={`${spec.label} output card`}
-      className="flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/80"
+      className="flex h-full min-w-0 flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/80"
     >
       {/* Color-coded pastel header */}
-      <div className={`flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 ${spec.pastelBg}`}>
-        <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${spec.pastelBgStrong} ${spec.pastelText}`}
-          >
-            <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
-            {spec.label}
-          </span>
-          <span className="hidden text-xs font-medium text-slate-600 sm:inline">
-            {spec.description}
-          </span>
+      <div className={`flex flex-col gap-2 px-4 py-3.5 ${spec.pastelBg}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${spec.pastelBgStrong} ${spec.pastelText}`}
+            >
+              <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
+              {spec.label}
+            </span>
+            {output && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                  output.isLive
+                    ? 'bg-emerald-200/80 text-emerald-950'
+                    : 'bg-white/80 text-slate-600'
+                }`}
+              >
+                {output.isLive ? 'Live' : 'Demo'}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {output ? (
+              <>
+                <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                  <Clock className="h-3 w-3 text-slate-500" />
+                  {output.latencyMs > 0 ? `${output.latencyMs} ms` : '…'}
+                </span>
+                <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                  <Gauge className="h-3 w-3 text-slate-500" />
+                  {output.tokensPerSec} t/s
+                </span>
+              </>
+            ) : (
+              <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+                Waiting
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {output ? (
-            <>
-              <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                <Clock className="h-3 w-3 text-slate-500" />
-                {output.latencyMs > 0 ? `${output.latencyMs} ms` : '…'}
-              </span>
-              <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                <Gauge className="h-3 w-3 text-slate-500" />
-                {output.tokensPerSec} t/s
-              </span>
-            </>
-          ) : (
-            <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-medium text-slate-500">
-              Waiting
-            </span>
-          )}
-        </div>
+        <p className="truncate font-mono text-[11px] font-medium text-slate-600">
+          {output?.modelId ?? spec.modelId} · {spec.description}
+        </p>
       </div>
 
       {/* Response body */}
-      <div className="flex-1 px-5 py-4">
-        {hasContent && output ? (
+      <div className="flex-1 px-4 py-4">
+        {output?.error ? (
+          <div className="flex items-start gap-2.5 rounded-2xl bg-rose-50 px-3.5 py-3 text-xs leading-relaxed text-rose-900 ring-1 ring-rose-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div>
+              <p className="font-semibold">Eroare la rularea modelului local</p>
+              <p className="mt-0.5 break-words">{output.error}</p>
+            </div>
+          </div>
+        ) : hasContent && output ? (
           <div>
             <MarkdownOutput content={output.content} ragEnabled={ragEnabled} />
             {output.isStreaming && (
@@ -223,16 +256,19 @@ export function OutputColumn({
             )}
           </div>
         ) : output?.isStreaming ? (
-          <div className="space-y-2.5 py-2">
-            <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-slate-200" />
-            <div className="h-3.5 w-full animate-pulse rounded-full bg-slate-100" />
-            <div className="h-3.5 w-5/6 animate-pulse rounded-full bg-slate-100" />
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-[#F8F9FA] px-4 py-10 text-center">
+            <Loader2 className="h-6 w-6 animate-spin text-[#1A73E8]" />
+            <p className="text-xs font-semibold text-slate-700">
+              {output.statusText || `Running llama.cpp on ${spec.modelId}...`}
+            </p>
           </div>
         ) : (
           <div className="flex h-full min-h-[150px] flex-col items-center justify-center rounded-2xl bg-[#F8F9FA] px-4 py-8 text-center">
             <div className={`mb-2 h-8 w-8 rounded-2xl ${spec.pastelBgStrong} opacity-80`} />
             <p className="text-sm font-medium text-slate-500">
-              Trimite un prompt în română pentru a compara {spec.shortLabel}.
+              {output?.statusText
+                ? output.statusText
+                : `Trimite un prompt în română pentru a compara ${spec.shortLabel}.`}
             </p>
           </div>
         )}
@@ -240,7 +276,7 @@ export function OutputColumn({
 
       {/* Grounding drawer */}
       {showCitations && output && (
-        <div className="border-t border-slate-100 px-5 py-2.5">
+        <div className="border-t border-slate-100 px-4 py-2.5">
           <button
             type="button"
             onClick={() => setSourcesOpen((prev) => !prev)}
@@ -278,12 +314,12 @@ export function OutputColumn({
       )}
 
       {/* Per-card export actions */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-[#F8F9FA]/80 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-[#F8F9FA]/80 px-4 py-3">
         <button
           type="button"
           disabled={!hasContent || !output || output.isStreaming}
           onClick={() => output && onSaveWord(output)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200/80 transition hover:bg-[#E8F0FE] hover:text-[#174EA6] disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200/80 transition hover:bg-[#E8F0FE] hover:text-[#174EA6] disabled:cursor-not-allowed disabled:opacity-45"
         >
           <FileText className="h-3.5 w-3.5 text-[#1A73E8]" />
           <span>Save as Word (.docx)</span>
@@ -293,7 +329,7 @@ export function OutputColumn({
           type="button"
           disabled={!hasContent || !output || output.isStreaming}
           onClick={() => output && onSaveExcel(output)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200/80 transition hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200/80 transition hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
           <span>Export to Excel (.xlsx)</span>

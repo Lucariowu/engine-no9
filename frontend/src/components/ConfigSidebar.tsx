@@ -28,6 +28,7 @@ import type {
 interface ConfigSidebarProps {
   isOpen: boolean;
   status: AppStatus;
+  backendConnected: boolean;
   modelFile: ModelFileInfo | null;
   onSelectModelFile: (file: ModelFileInfo | null) => void;
   calibration: CalibrationConfig;
@@ -55,6 +56,7 @@ const RAG_CHIP_COLORS: Record<RagSourceKind, string> = {
 export function ConfigSidebar({
   isOpen,
   status,
+  backendConnected,
   modelFile,
   onSelectModelFile,
   calibration,
@@ -146,8 +148,14 @@ export function ConfigSidebar({
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600">
           Configuration
         </h2>
-        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-          Local · Offline
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+            backendConnected
+              ? 'bg-emerald-100 text-emerald-900'
+              : 'bg-white text-slate-600'
+          }`}
+        >
+          {backendConnected ? 'Live · Local' : 'Local · Demo'}
         </span>
       </div>
 
@@ -348,13 +356,17 @@ export function ConfigSidebar({
         </form>
 
         {ragSources.length > 0 ? (
-          <div className={`flex flex-wrap gap-1.5 transition-opacity ${ragEnabled ? 'opacity-100' : 'opacity-50'}`}>
+          <div
+            className={`flex flex-wrap gap-1.5 transition-opacity ${
+              ragEnabled ? 'opacity-100' : 'opacity-50'
+            }`}
+          >
             {ragSources.map((src) => (
               <span
                 key={src.id}
                 className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${RAG_CHIP_COLORS[src.kind]}`}
               >
-                <span className="truncate max-w-[180px]">{src.name}</span>
+                <span className="max-w-[180px] truncate">{src.name}</span>
                 <button
                   type="button"
                   onClick={() => onRemoveRagSource(src.id)}
@@ -393,6 +405,7 @@ export function ConfigSidebar({
                 key={id}
                 type="button"
                 aria-pressed={active}
+                title={spec.estQuantTimeDetail}
                 onClick={() => handleLevelClick(id)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                   active
@@ -406,13 +419,16 @@ export function ConfigSidebar({
                   <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
                 )}
                 <span>{spec.label}</span>
+                <span className="tabular-nums rounded-full bg-white/75 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                  {spec.estQuantTimeShort}
+                </span>
               </button>
             );
           })}
         </div>
 
         <p className="text-xs text-slate-500">
-          {levelNotice ?? 'Alege 2 sau 3 niveluri pentru comparație paralelă.'}
+          {levelNotice ?? 'Alege 2 sau 3 niveluri (timp est. cuantizare pe RX 6800S).'}
         </p>
       </section>
 

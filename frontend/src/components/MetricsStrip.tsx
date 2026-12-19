@@ -1,4 +1,4 @@
-import { Gauge, HardDrive, MemoryStick, Sparkles } from 'lucide-react';
+import { Clock, Gauge, HardDrive, MemoryStick, Sparkles } from 'lucide-react';
 import { QUANT_LEVELS } from '../api';
 import type { QuantLevelId, QuantLevelMetrics } from '../api';
 
@@ -26,22 +26,27 @@ export function MetricsStrip({ selectedLevels, metrics }: MetricsStripProps) {
             key={level}
             className={`flex flex-col gap-3 rounded-2xl p-4 ring-1 ring-inset ring-black/5 ${spec.pastelBg}`}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${spec.pastelBgStrong} ${spec.pastelText}`}
               >
                 <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
                 {spec.label}
               </span>
-              {m.reductionPct > 0 ? (
-                <span className="tabular-nums rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                  -{m.reductionPct}% size
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  title={m.estQuantTimeDetail}
+                  className="tabular-nums inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700"
+                >
+                  <Clock className="h-3 w-3 text-[#1A73E8]" />
+                  Est. {m.estQuantTimeShort}
                 </span>
-              ) : (
-                <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
-                  Baseline
-                </span>
-              )}
+                {m.reductionPct > 0 && (
+                  <span className="tabular-nums rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                    -{m.reductionPct}% size
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
@@ -61,7 +66,8 @@ export function MetricsStrip({ selectedLevels, metrics }: MetricsStripProps) {
                   <span>Speed</span>
                 </div>
                 <p className="tabular-nums mt-0.5 text-sm font-bold text-slate-900">
-                  {m.tokensPerSec} <span className="text-[11px] font-medium text-slate-500">t/s</span>
+                  {m.tokensPerSec}{' '}
+                  <span className="text-[11px] font-medium text-slate-500">t/s</span>
                 </p>
               </div>
 
@@ -71,7 +77,8 @@ export function MetricsStrip({ selectedLevels, metrics }: MetricsStripProps) {
                   <span>RAM</span>
                 </div>
                 <p className="tabular-nums mt-0.5 text-sm font-bold text-slate-900">
-                  {m.memoryGb.toFixed(1)} <span className="text-[11px] font-medium text-slate-500">GB</span>
+                  {m.memoryGb.toFixed(1)}{' '}
+                  <span className="text-[11px] font-medium text-slate-500">GB</span>
                 </p>
               </div>
             </div>

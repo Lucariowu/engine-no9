@@ -6,6 +6,11 @@ import { extractMarkdownTable } from '../api';
 describe('RoQuant single-page Material You app', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    // Default fetch stub simulates offline backend so demo tests are deterministic
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
   });
 
   it('renders TopBar, collapsible ConfigSidebar, and Side-by-Side Comparison workspace', () => {
@@ -13,35 +18,37 @@ describe('RoQuant single-page Material You app', () => {
 
     expect(screen.getByRole('heading', { name: 'RoQuant' })).toBeInTheDocument();
     expect(screen.getByText('Romanian-Aware Quantizer')).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Configuration sidebar' })).toBeInTheDocument();
+    const sidebar = screen.getByRole('complementary', { name: 'Configuration sidebar' });
+    expect(sidebar).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: /Quantize & Load/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Side-by-Side Comparison' })).toBeInTheDocument();
     expect(screen.getByText('Idle')).toBeInTheDocument();
-    const sidebar = screen.getByRole('complementary', { name: 'Configuration sidebar' });
-    expect(within(sidebar).getByRole('button', { name: /Quantize & Load/i })).toBeInTheDocument();
+    expect(screen.getByText('Demo Mode')).toBeInTheDocument();
   });
 
   it('collapses and expands the configuration sidebar', () => {
     render(<App />);
 
-    const hideBtn = screen.getByRole('button', { name: /Hide configuration sidebar/i });
-    fireEvent.click(hideBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Hide configuration sidebar/i }));
     expect(screen.queryByRole('complementary', { name: 'Configuration sidebar' })).not.toBeInTheDocument();
 
-    const showBtn = screen.getByRole('button', { name: /Show configuration sidebar/i });
-    fireEvent.click(showBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Show configuration sidebar/i }));
     expect(screen.getByRole('complementary', { name: 'Configuration sidebar' })).toBeInTheDocument();
   });
 
-  it('loads demo preset with metrics, structured HTML tables, RAG drawer, and Ready status', () => {
+  it('loads demo preset with metrics, approximate quantization times, HTML tables, and RAG drawer', () => {
     render(<App />);
 
-    const demoButtons = screen.getAllByRole('button', { name: /Load Demo Preset/i });
-    fireEvent.click(demoButtons[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Load Demo Preset/i })[0]);
 
     expect(screen.getByText('Ready')).toBeInTheDocument();
     expect(screen.getByText('Qwen2.5-7B-Instruct-F16.gguf')).toBeInTheDocument();
     expect(screen.getByText('Codul_Fiscal_RM_2026.pdf')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Quantization metrics comparison' })).toBeInTheDocument();
+
+    const metricsRegion = screen.getByRole('region', { name: 'Quantization metrics comparison' });
+    expect(within(metricsRegion).getByText(/Est\. ~2\.5 min/i)).toBeInTheDocument();
+    expect(within(metricsRegion).getByText(/Est\. ~3 min/i)).toBeInTheDocument();
+    expect(within(metricsRegion).getByText(/Est\. ~1\.5 min/i)).toBeInTheDocument();
 
     // 3 output columns rendered with Markdown tables
     const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
@@ -55,32 +62,130 @@ describe('RoQuant single-page Material You app', () => {
     expect(screen.getByText(/Codul Fiscal al RM, Art. 96/i)).toBeInTheDocument();
   });
 
-  it('enforces 2 to 3 quantization level selections', () => {
+  it('enforces 2 to 3 quantization level selections and preserves sorted order', () => {
     render(<App />);
 
-    const fp16 = screen.getByRole('button', { name: 'FP16 Baseline' });
-    const q8 = screen.getByRole('button', { name: 'Q8_0 High' });
-    const q4 = screen.getByRole('button', { name: 'Q4_K_M Balanced' });
-    const q2 = screen.getByRole('button', { name: 'Q2_K Ultra-Compact' });
+    const q4 = screen.getByRole('button', { name: /Q4_K_M · 7B RO/i });
+    const iq3_7b = screen.getByRole('button', { name: /IQ3_XXS · 7B RO/i });
+    const iq3_3b = screen.getByRole('button', { name: /IQ3_XXS · 3B RO/i });
+    const iq2 = screen.getByRole('button', { name: /IQ2_M · 3B Ultra/i });
 
-    // Starts with 3 selected (FP16, Q4_K_M, Q2_K)
     expect(screen.getByText('3/3 selected')).toBeInTheDocument();
 
     // Cannot add 4th
-    fireEvent.click(q8);
-    expect(q8).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(iq3_3b);
+    expect(iq3_3b).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText(/maximum 3 niveluri/i)).toBeInTheDocument();
 
-    // Deselect one -> 2 selected
-    fireEvent.click(fp16);
-    expect(fp16).toHaveAttribute('aria-pressed', 'false');
+    // Remove Q4_K_M, add IQ3_XXS · 3B RO, then re-add Q4_K_M after removing IQ2_M -> verify order
+    fireEvent.click(q4);
     expect(screen.getByText('2/3 selected')).toBeInTheDocument();
+    fireEvent.click(iq3_3b);
+    expect(iq3_3b).toHaveAttribute('aria-pressed', 'true');
 
     // Cannot drop below 2
-    fireEvent.click(q4);
-    expect(q4).toHaveAttribute('aria-pressed', 'true');
-    expect(q2).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(iq3_7b);
+    fireEvent.click(iq3_3b);
+    expect(iq3_3b).toHaveAttribute('aria-pressed', 'true');
+    expect(iq2).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/cel puțin 2 niveluri/i)).toBeInTheDocument();
+
+    // Re-add IQ3_XXS · 7B RO -> should sort back BEFORE IQ3_XXS · 3B RO and IQ2_M
+    fireEvent.click(iq3_7b);
+    const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
+    const cards = within(outputRegion).getAllByRole('article');
+    expect(cards.length).toBe(3);
+    expect(cards[0]).toHaveAttribute('aria-label', 'IQ3_XXS · 7B RO output card');
+    expect(cards[1]).toHaveAttribute('aria-label', 'IQ3_XXS · 3B RO output card');
+    expect(cards[2]).toHaveAttribute('aria-label', 'IQ2_M · 3B Ultra output card');
+  });
+
+  it('connects to live backend, runs POST /api/run sequentially, and shows real model outputs', async () => {
+    const runCalls: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/models') {
+        return new Response(
+          JSON.stringify({
+            models: [
+              { id: 'qwen25-7b-ro-q4km', size_mb: 4466.13, exists_on_disk: true },
+              { id: 'qwen25-7b-ro-dyn-iq3xxs', size_mb: 3072.0, exists_on_disk: true },
+              { id: 'qwen25-3b-ro-dyn-iq2m', size_mb: 1314.34, exists_on_disk: true },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/benchmarks') {
+        return new Response(
+          JSON.stringify({
+            models: [
+              { id: 'qwen25-7b-ro-q4km', size_mb: 4466.13, ram_mb: 5120, ro_words_per_sec: 16.4, qa_accuracy_pct: 90, ppl_ro: 6.63 },
+              { id: 'qwen25-7b-ro-dyn-iq3xxs', size_mb: 3072.0, ram_mb: 3680, ro_words_per_sec: 19.8, qa_accuracy_pct: 86, ppl_ro: 7.28 },
+              { id: 'qwen25-3b-ro-dyn-iq2m', size_mb: 1314.34, ram_mb: 1850, ro_words_per_sec: 41.2, qa_accuracy_pct: 70, ppl_ro: 9.4 },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/sources') {
+        return new Response(
+          JSON.stringify({
+            sources: [
+              { id: 'kb-md', name: 'kb_moldova_official.txt', source_type: 'txt', chars: 4200, chunks: 12, builtin: true },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/run') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { model_id: string };
+        runCalls.push(body.model_id);
+        return new Response(
+          JSON.stringify({
+            model_id: body.model_id,
+            model_name: body.model_id,
+            text: `Răspuns real de la ${body.model_id}: TVA este 20%.`,
+            ro_words_per_sec: 18.2,
+            tokens_per_sec: 24.5,
+            latency_ms: 1450,
+            ram_mb: 3200,
+            tool_calls: [],
+            error: null,
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Live Backend')).toBeInTheDocument();
+      expect(screen.getByText('kb_moldova_official.txt')).toBeInTheDocument();
+    });
+
+    const input = screen.getByLabelText('Shared Romanian prompt');
+    fireEvent.change(input, { target: { value: 'Care este cota TVA în Moldova?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run comparison prompt' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Răspuns real de la qwen25-7b-ro-q4km/i)).toBeInTheDocument();
+      expect(screen.getByText(/Răspuns real de la qwen25-7b-ro-dyn-iq3xxs/i)).toBeInTheDocument();
+      expect(screen.getByText(/Răspuns real de la qwen25-3b-ro-dyn-iq2m/i)).toBeInTheDocument();
+    });
+
+    // Executed sequentially in precision order
+    expect(runCalls).toEqual([
+      'qwen25-7b-ro-q4km',
+      'qwen25-7b-ro-dyn-iq3xxs',
+      'qwen25-3b-ro-dyn-iq2m',
+    ]);
+    expect(screen.getAllByText('Live').length).toBe(3);
+    expect(screen.getAllByText('1450 ms').length).toBe(3);
+    expect(screen.getAllByText('24.5 t/s').length).toBe(3);
   });
 
   it('adds and removes RAG URL sources and toggles grounding switch', async () => {
@@ -122,13 +227,13 @@ describe('RoQuant single-page Material You app', () => {
     // Per-card Word export
     fireEvent.click(screen.getAllByRole('button', { name: /Save as Word \(\.docx\)/i })[0]);
     await waitFor(() => {
-      expect(screen.getByText(/Saved roquant-fp16-raport\.docx/i)).toBeInTheDocument();
+      expect(screen.getByText(/Saved roquant-qwen25-7b-ro-q4km-raport\.docx/i)).toBeInTheDocument();
     });
 
     // Per-card Excel export
     fireEvent.click(screen.getAllByRole('button', { name: /Export to Excel \(\.xlsx\)/i })[0]);
     await waitFor(() => {
-      expect(screen.getByText(/Exported roquant-fp16-date\.xlsx/i)).toBeInTheDocument();
+      expect(screen.getByText(/Exported roquant-qwen25-7b-ro-q4km-date\.xlsx/i)).toBeInTheDocument();
     });
 
     // Global TopBar Export dropdown
@@ -140,22 +245,6 @@ describe('RoQuant single-page Material You app', () => {
 
     expect(createObjectURLMock).toHaveBeenCalledTimes(3);
     expect(clickSpy).toHaveBeenCalledTimes(3);
-  });
-
-  it('streams Romanian responses when submitting a custom prompt', async () => {
-    render(<App />);
-
-    const input = screen.getByLabelText('Shared Romanian prompt');
-    fireEvent.change(input, { target: { value: 'Explică pe scurt procedura pentru SRL în RM' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Run comparison prompt' }));
-
-    await waitFor(
-      () => {
-        expect(screen.getAllByText(/SRL/i).length).toBeGreaterThanOrEqual(2);
-        expect(screen.getByText(/Înregistrarea unui SRL/i)).toBeInTheDocument();
-      },
-      { timeout: 3000 },
-    );
   });
 
   it('parses Markdown tables cleanly for Excel export', () => {

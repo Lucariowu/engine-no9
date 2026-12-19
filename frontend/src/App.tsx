@@ -9,12 +9,15 @@ import {
 import {
   SAMPLE_PROMPTS,
   addRagSource,
+  deleteRagSourceApi,
   exportCardToExcel,
   exportCardToWord,
   exportComparisonReport,
+  fetchBackendSnapshot,
   getDemoPreset,
   quantizeAndLoad,
-  streamComparison,
+  runComparison,
+  sortLevelsByOrder,
 } from './api';
 import type {
   AppStatus,
@@ -34,15 +37,16 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [status, setStatus] = useState<AppStatus>('idle');
   const [statusStage, setStatusStage] = useState('');
+  const [backendConnected, setBackendConnected] = useState(false);
 
   const [modelFile, setModelFile] = useState<ModelFileInfo | null>(null);
   const [calibration, setCalibration] = useState<CalibrationConfig>({ mode: 'default' });
   const [ragEnabled, setRagEnabled] = useState(true);
   const [ragSources, setRagSources] = useState<RagSource[]>([]);
   const [selectedLevels, setSelectedLevels] = useState<QuantLevelId[]>([
-    'FP16',
     'Q4_K_M',
-    'Q2_K',
+    'IQ3_XXS_7B',
+    'IQ2_M',
   ]);
 
   const [metrics, setMetrics] = useState<Record<QuantLevelId, QuantLevelMetrics> | null>(null);
@@ -50,6 +54,7 @@ export function App() {
   const [lastPrompt, setLastPrompt] = useState('');
   const [outputs, setOutputs] = useState<Partial<Record<QuantLevelId, ModelComparisonOutput>>>({});
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generatingStatus, setGeneratingStatus] = useState('');
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -63,6 +68,26 @@ export function App() {
     }, 3200);
   };
 
+  // Probe the real FastAPI backend on mount so live models are ready immediately.
+  useEffect(() => {
+    let active = true;
+    void fetchBackendSnapshot().then((snapshot) => {
+      if (!active || !snapshot.backendConnected) return;
+      setBackendConnected(true);
+      setMetrics(snapshot.metrics);
+      setRagSources(snapshot.ragSources);
+      setModelFile({
+        name: 'Qwen2.5-7B / 3B Compiled Suite',
+        sizeBytes: Math.round(14.2 * 1024 * 1024 * 1024),
+        extension: 'gguf',
+      });
+      setStatus('ready');
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     return () => {
       streamAbortRef.current?.abort();
@@ -74,10 +99,10 @@ export function App() {
     setSelectedLevels((prev) => {
       if (prev.includes(level)) {
         if (prev.length <= 2) return prev;
-        return prev.filter((item) => item !== level);
+        return sortLevelsByOrder(prev.filter((item) => item !== level));
       }
       if (prev.length >= 3) return prev;
-      return [...prev, level];
+      return sortLevelsByOrder([...prev, level]);
     });
   };
 
@@ -85,6 +110,8 @@ export function App() {
     const added = await addRagSource({
       name: file.name,
       sizeBytes: file.size,
+      file,
+      backendConnected,
     });
     setRagSources((prev) => [...prev, added]);
     setRagEnabled(true);
@@ -97,6 +124,7 @@ export function App() {
     const added = await addRagSource({
       name: cleanLabel || rawUrl,
       url: normalizedUrl,
+      backendConnected,
     });
     setRagSources((prev) => [...prev, added]);
     setRagEnabled(true);
@@ -105,6 +133,7 @@ export function App() {
 
   const handleRemoveRagSource = (id: string) => {
     setRagSources((prev) => prev.filter((item) => item.id !== id));
+    void deleteRagSourceApi(id, backendConnected);
   };
 
   const handleQuantizeAndLoad = async () => {
@@ -119,6 +148,7 @@ export function App() {
 
     streamAbortRef.current?.abort();
     setIsGenerating(false);
+    setGeneratingStatus('');
     setOutputs({});
     setStatus('quantizing');
     setStatusStage('Pregătire mediu...');
@@ -127,18 +157,24 @@ export function App() {
       modelFile: activeModel,
       calibration,
       quantLevels: selectedLevels,
+      backendConnected,
       onProgress: (stage) => setStatusStage(stage),
     });
 
     setMetrics(nextMetrics);
     setStatus('ready');
     setStatusStage('');
-    showToast(`Loaded ${selectedLevels.length} quantized variants of ${activeModel.name}`);
+    showToast(
+      backendConnected
+        ? `Refreshed ${selectedLevels.length} compiled models from local backend`
+        : `Loaded ${selectedLevels.length} quantized variants (demo mode)`,
+    );
   };
 
   const handleLoadDemoPreset = () => {
     streamAbortRef.current?.abort();
     setIsGenerating(false);
+    setGeneratingStatus('');
 
     const preset = getDemoPreset();
     setModelFile(preset.modelFile);
@@ -176,14 +212,21 @@ export function App() {
     setLastPrompt(prompt);
     setPromptInput(prompt);
     setIsGenerating(true);
+    setGeneratingStatus(
+      backendConnected
+        ? 'Starting sequential llama.cpp runs...'
+        : `Streaming demo responses across ${selectedLevels.join(', ')}...`,
+    );
 
-    await streamComparison({
+    await runComparison({
       prompt,
       quantLevels: selectedLevels,
       metrics: activeMetrics,
       ragEnabled,
       ragSources,
+      backendConnected,
       signal: controller.signal,
+      onStatus: (msg) => setGeneratingStatus(msg),
       onUpdate: (nextOutputs) => {
         setOutputs((prev) => ({ ...prev, ...nextOutputs }));
       },
@@ -191,6 +234,7 @@ export function App() {
 
     if (!controller.signal.aborted) {
       setIsGenerating(false);
+      setGeneratingStatus('');
     }
   };
 
@@ -233,6 +277,7 @@ export function App() {
       <TopBar
         status={status}
         statusStage={statusStage}
+        backendConnected={backendConnected}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
         onLoadDemo={handleLoadDemoPreset}
@@ -244,6 +289,7 @@ export function App() {
         <ConfigSidebar
           isOpen={sidebarOpen}
           status={status}
+          backendConnected={backendConnected}
           modelFile={modelFile}
           onSelectModelFile={setModelFile}
           calibration={calibration}
@@ -268,7 +314,9 @@ export function App() {
                 Side-by-Side Comparison
               </h2>
               <p className="text-sm text-slate-600">
-                Compare Romanian fluency, speed, memory footprint, and exportable outputs across quantization levels.
+                {backendConnected
+                  ? 'Connected to local FastAPI + llama.cpp backend — submitting a prompt runs your compiled models sequentially.'
+                  : 'Compare Romanian fluency, speed, memory footprint, quantization time, and exportable outputs.'}
               </p>
             </div>
             {ragEnabled && ragSources.length > 0 && (
@@ -291,11 +339,11 @@ export function App() {
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-3 right-24 h-14 w-14 rounded-2xl bg-emerald-100/90 rotate-12"
+                className="pointer-events-none absolute bottom-3 right-24 h-14 w-14 rotate-12 rounded-2xl bg-emerald-100/90"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute right-10 bottom-10 h-10 w-10 rounded-full bg-amber-100"
+                className="pointer-events-none absolute bottom-10 right-10 h-10 w-10 rounded-full bg-amber-100"
               />
 
               <div className="relative z-10 flex max-w-xl flex-col gap-3">
@@ -308,7 +356,7 @@ export function App() {
                 </h3>
                 <p className="text-sm leading-relaxed text-slate-600">
                   Alege fișierul modelului și nivelurile de cuantizare din panoul stâng, apoi apasă{' '}
-                  <strong className="font-semibold text-slate-900">Quantize & Load</strong> — ori încarcă un preset complet pentru prezentare live.
+                  <strong className="font-semibold text-slate-900">Quantize & Load</strong> — ori pornește backend-ul FastAPI pentru rulări live pe modelele din <code className="font-mono text-xs">artifacts/</code>.
                 </p>
                 <div className="mt-1 flex flex-wrap gap-2.5">
                   <button
@@ -370,7 +418,7 @@ export function App() {
             </div>
           </section>
 
-          {/* Split Output Columns (2 or 3 cards) */}
+          {/* Split Output Columns (2 or 3 cards, always ordered highest->most compact) */}
           <section
             aria-label="Model output columns"
             className={`grid gap-4 ${outputGridClass}`}
@@ -389,7 +437,8 @@ export function App() {
 
           {isGenerating && (
             <p className="text-center text-xs font-medium text-slate-500">
-              Streaming side-by-side responses across {selectedLevels.join(', ')}...
+              {generatingStatus ||
+                `Running comparison across ${selectedLevels.join(', ')}...`}
             </p>
           )}
         </div>
