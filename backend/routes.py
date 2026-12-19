@@ -14,6 +14,7 @@ from backend.fallbacks import load_benchmark_results, load_layer_sensitivity
 from backend.jobs import compile_job_manager
 from backend.runtime import count_romanian_words, list_models, runtime_manager
 from backend.schemas import (
+    ArenaResult,
     ArenaRunRequest,
     ArenaRunResponse,
     BenchmarksResponse,
@@ -26,6 +27,7 @@ from backend.schemas import (
     ModelsResponse,
     RoTokenTax,
     SensitivityResponse,
+    SingleRunRequest,
     SourceDeleteResponse,
     SourceItem,
     SourcesResponse,
@@ -362,6 +364,28 @@ def post_arena_run(req: ArenaRunRequest) -> ArenaRunResponse:
         enable_speculative=req.enable_speculative,
     )
     return ArenaRunResponse(model_a=result_a, model_b=result_b)
+
+
+# --- 9b. POST /api/run (single-model Sovereign Runner) ---
+
+
+@router.post("/run", response_model=ArenaResult)
+def post_single_run(req: SingleRunRequest) -> ArenaResult:
+    effective_prompt = req.prompt
+    if req.use_sources:
+        from backend.sources import build_grounded_prompt
+
+        effective_prompt, _ = build_grounded_prompt(
+            req.prompt,
+            source_ids=req.source_ids,
+            top_k=3,
+        )
+    return runtime_manager.run_single(
+        model_id=req.model_id,
+        prompt=effective_prompt,
+        enable_tools=req.enable_tools,
+        enable_speculative=req.enable_speculative,
+    )
 
 
 # --- 11. Offline Reference Sources (RAG import & management) ---

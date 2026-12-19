@@ -228,6 +228,15 @@ export interface ArenaRunResponse {
   model_b: ArenaResult;
 }
 
+export interface SingleRunRequest {
+  prompt: string;
+  model_id: string;
+  enable_tools: boolean;
+  enable_speculative: boolean;
+  use_sources?: boolean;
+  source_ids?: string[] | null;
+}
+
 // 10. GET /api/files/{filename} -> helper URL builder in api/client.ts
 
 // 11. Offline Reference Sources (RAG import & management)

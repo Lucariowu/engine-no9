@@ -107,3 +107,48 @@ def test_upload_txt_docx_and_reject_unsupported(monkeypatch, tmp_path: Path) -> 
         files={"file": ("malware.exe", b"MZ1234567890abcdef", "application/octet-stream")},
     )
     assert r_bad.status_code == 400
+
+
+def test_single_run_endpoint_with_rag_grounding(monkeypatch, tmp_path: Path) -> None:
+    from backend.routes import runtime_manager
+    from backend.schemas import ArenaResult
+
+    _patch_sources_dir(monkeypatch, tmp_path)
+    captured: dict[str, object] = {}
+
+    def fake_run_single(model_id: str, prompt: str, enable_tools: bool, enable_speculative: bool):
+        captured["model_id"] = model_id
+        captured["prompt"] = prompt
+        captured["enable_tools"] = enable_tools
+        captured["enable_speculative"] = enable_speculative
+        return ArenaResult(
+            model_id=model_id,
+            model_name="Qwen2.5-7B RO-Dyn",
+            text="Cota standard TVA este 20%.",
+            ro_words_per_sec=19.8,
+            tokens_per_sec=45.0,
+            latency_ms=420,
+            ram_mb=399.5,
+            tool_calls=[],
+            error=None,
+        )
+
+    monkeypatch.setattr(runtime_manager, "run_single", fake_run_single)
+    client = TestClient(app)
+    resp = client.post(
+        "/api/run",
+        json={
+            "prompt": "Care este cota standard TVA?",
+            "model_id": "qwen25-7b-ro-dyn-iq3xxs",
+            "enable_tools": True,
+            "enable_speculative": False,
+            "use_sources": True,
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["model_id"] == "qwen25-7b-ro-dyn-iq3xxs"
+    assert body["text"] == "Cota standard TVA este 20%."
+    assert "[Referință 1" in str(captured["prompt"])
+    assert "20%" in str(captured["prompt"])
+

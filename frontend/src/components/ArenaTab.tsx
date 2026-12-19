@@ -19,23 +19,16 @@ import {
   Upload,
   Wrench,
   XCircle,
-  Zap,
 } from 'lucide-react';
 import {
   deleteSource,
   getModels,
   getSources,
   importSourceText,
-  runArena,
+  runModel,
   uploadSourceFile,
 } from '../api/client';
-import type {
-  ArenaResult,
-  ArenaRunResponse,
-  ModelItem,
-  SourceItem,
-  ToolCall,
-} from '../types/contracts';
+import type { ArenaResult, ModelItem, SourceItem, ToolCall } from '../types/contracts';
 
 interface ScenarioPreset {
   id: string;
@@ -57,15 +50,15 @@ const SCENARIO_PRESETS: ScenarioPreset[] = [
   {
     id: 'legal-extract',
     label: 'Structured Legal Extract',
-    tag: 'legis.md JSON',
+    tag: 'JSON',
     prompt:
-      'Extrage obligațiile, termenele și sancțiunile din acest extras legis.md într-un fișier JSON structurat.',
+      'Extrage obligațiile, termenele și sancțiunile din sursele de referință într-un fișier JSON structurat.',
     enableTools: true,
   },
   {
     id: 'diacritic-less',
-    label: 'Diacritic-less Citizen Query',
-    tag: 'RO Robustness',
+    label: 'Citizen Legal Query',
+    tag: 'Offline RAG',
     prompt:
       'explica pe intelesul tuturor care sunt conditiile de concediu anual conform codului muncii al RM',
     enableTools: false,
@@ -98,7 +91,7 @@ function ToolCallCard({ tool }: { tool: ToolCall }) {
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
           <div
             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded border ${
               isSuccess
@@ -172,168 +165,16 @@ function ToolCallCard({ tool }: { tool: ToolCall }) {
   );
 }
 
-interface ResultColumnProps {
-  label: string;
-  variant: 'baseline' | 'sovereign';
-  result: ArenaResult | null;
-  comparison?: ArenaResult | null;
-  loading: boolean;
-}
-
-function ResultColumn({ label, variant, result, comparison, loading }: ResultColumnProps) {
-  const isSovereign = variant === 'sovereign';
-  const speedDeltaPct =
-    result &&
-    comparison &&
-    comparison.ro_words_per_sec > 0 &&
-    !result.error &&
-    !comparison.error
-      ? Math.round(((result.ro_words_per_sec - comparison.ro_words_per_sec) / comparison.ro_words_per_sec) * 100)
-      : null;
-
-  const latencyDeltaPct =
-    result && comparison && comparison.latency_ms > 0 && !result.error && !comparison.error
-      ? Math.round(((comparison.latency_ms - result.latency_ms) / comparison.latency_ms) * 100)
-      : null;
-
-  return (
-    <section
-      data-testid={`arena-column-${variant}`}
-      className={`flex flex-col rounded-lg border bg-[#0F1623] ${
-        isSovereign ? 'border-emerald-500/35' : 'border-[#1E293B]'
-      }`}
-    >
-      {/* Column Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] px-4 py-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
-              isSovereign
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                : 'bg-slate-800 text-slate-300 border border-[#1E293B]'
-            }`}
-          >
-            {label}
-          </span>
-          <h3 className="truncate text-sm font-semibold text-slate-100">
-            {result ? result.model_name : 'Waiting for run'}
-          </h3>
-        </div>
-
-        {isSovereign && speedDeltaPct !== null && speedDeltaPct > 0 && (
-          <span
-            data-testid="speed-delta-badge"
-            className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-300"
-          >
-            <Zap className="h-3 w-3" />
-            +{speedDeltaPct}% faster
-          </span>
-        )}
-      </div>
-
-      {/* Live Metric Pills */}
-      <div className="grid grid-cols-3 gap-2 border-b border-[#1E293B] bg-[#0B0F17]/60 px-4 py-3">
-        <div className="rounded border border-[#1E293B] bg-[#0F1623] px-2.5 py-2">
-          <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500">
-            <Gauge className="h-3 w-3 text-sky-400" />
-            <span>RO Words/s</span>
-          </div>
-          <div className="mt-1 font-mono text-base font-semibold tabular-nums text-sky-300">
-            {loading ? '—' : result ? result.ro_words_per_sec.toFixed(1) : '—'}
-          </div>
-        </div>
-
-        <div className="rounded border border-[#1E293B] bg-[#0F1623] px-2.5 py-2">
-          <div className="flex items-center justify-between gap-1 text-[10px] uppercase tracking-wider text-slate-500">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3 w-3 text-slate-400" />
-              Latency
-            </span>
-            {isSovereign && latencyDeltaPct !== null && latencyDeltaPct > 0 && (
-              <span className="font-mono text-[10px] text-emerald-400">-{latencyDeltaPct}%</span>
-            )}
-          </div>
-          <div className="mt-1 font-mono text-base font-semibold tabular-nums text-slate-100">
-            {loading ? '—' : result ? `${result.latency_ms.toLocaleString()} ms` : '—'}
-          </div>
-        </div>
-
-        <div className="rounded border border-[#1E293B] bg-[#0F1623] px-2.5 py-2">
-          <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500">
-            <HardDrive className="h-3 w-3 text-emerald-400" />
-            <span>RAM</span>
-          </div>
-          <div className="mt-1 font-mono text-base font-semibold tabular-nums text-slate-100">
-            {loading ? '—' : result ? `${Math.round(result.ram_mb)} MB` : '—'}
-          </div>
-        </div>
-      </div>
-
-      {/* Output Body */}
-      <div className="flex-1 p-4">
-        {loading ? (
-          <div className="space-y-2.5 py-4">
-            <div className="h-3 w-3/4 animate-pulse rounded bg-slate-800" />
-            <div className="h-3 w-full animate-pulse rounded bg-slate-800" />
-            <div className="h-3 w-5/6 animate-pulse rounded bg-slate-800" />
-            <div className="h-3 w-2/3 animate-pulse rounded bg-slate-800" />
-          </div>
-        ) : result?.error ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-md border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-200"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-            <div>
-              <p className="font-semibold text-amber-300">Inference Error</p>
-              <p className="mt-1 font-mono text-[11px] text-amber-100/90">{result.error}</p>
-            </div>
-          </div>
-        ) : result ? (
-          <div className="whitespace-pre-wrap text-[13px] leading-relaxed text-slate-200">
-            {result.text}
-          </div>
-        ) : (
-          <div className="flex h-32 items-center justify-center rounded-md border border-dashed border-[#1E293B] text-xs text-slate-500">
-            Select a scenario preset and click Run Comparison
-          </div>
-        )}
-      </div>
-
-      {/* Tool Calls & File Downloads Panel */}
-      {!loading && result && result.tool_calls.length > 0 && (
-        <div className="border-t border-[#1E293B] bg-[#0B0F17]/40 px-4 py-3.5">
-          <div className="mb-2.5 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              <Wrench className="h-3 w-3 text-sky-400" />
-              Executed Tool Calls & File Downloads
-            </span>
-            <span className="font-mono text-[10px] text-slate-500">
-              {result.tool_calls.filter((t) => t.status === 'success').length}/{result.tool_calls.length} OK
-            </span>
-          </div>
-          <div className="space-y-2">
-            {result.tool_calls.map((tool, idx) => (
-              <ToolCallCard key={`${tool.name}-${idx}`} tool={tool} />
-            ))}
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
 export function ArenaTab() {
   const [models, setModels] = useState<ModelItem[]>([]);
-  const [modelAId, setModelAId] = useState<string>('');
-  const [modelBId, setModelBId] = useState<string>('');
+  const [modelId, setModelId] = useState<string>('');
   const [activePresetId, setActivePresetId] = useState<string>(SCENARIO_PRESETS[0].id);
   const [prompt, setPrompt] = useState<string>(SCENARIO_PRESETS[0].prompt);
   const [enableTools, setEnableTools] = useState<boolean>(true);
-  const [enableSpeculative, setEnableSpeculative] = useState<boolean>(true);
+  const [enableSpeculative, setEnableSpeculative] = useState<boolean>(false);
   const [running, setRunning] = useState<boolean>(false);
   const [runError, setRunError] = useState<string | null>(null);
-  const [response, setResponse] = useState<ArenaRunResponse | null>(null);
+  const [result, setResult] = useState<ArenaResult | null>(null);
 
   // Offline Reference Sources (RAG)
   const [sources, setSources] = useState<SourceItem[]>([]);
@@ -353,13 +194,11 @@ export function ArenaTab() {
       if (!active) return;
       setModels(data.models);
       if (data.models.length > 0) {
-        const baseline =
-          data.models.find((m) => m.calibration === 'en_baseline') ?? data.models[0];
-        const roQuant =
+        const preferred =
+          data.models.find((m) => m.id.includes('7b-ro-dyn')) ??
           data.models.find((m) => m.calibration === 'ro_full' || m.calibration === 'ro_legal') ??
-          data.models[Math.min(1, data.models.length - 1)];
-        setModelAId((prev) => prev || baseline.id);
-        setModelBId((prev) => prev || roQuant.id);
+          data.models[0];
+        setModelId((prev) => prev || preferred.id);
       }
     };
     const loadSources = async () => {
@@ -449,22 +288,21 @@ export function ArenaTab() {
   };
 
   const handleRun = async () => {
-    if (!prompt.trim() || !modelAId || !modelBId) return;
+    if (!prompt.trim() || !modelId) return;
     setRunning(true);
     setRunError(null);
     try {
-      const res = await runArena({
+      const res = await runModel({
         prompt: prompt.trim(),
-        model_a_id: modelAId,
-        model_b_id: modelBId,
+        model_id: modelId,
         enable_tools: enableTools,
         enable_speculative: enableSpeculative,
         use_sources: useSources && selectedSourceIds.length > 0,
         source_ids: useSources ? selectedSourceIds : null,
       });
-      setResponse(res);
+      setResult(res);
     } catch (err) {
-      setRunError(err instanceof Error ? err.message : 'Failed to run arena comparison.');
+      setRunError(err instanceof Error ? err.message : 'Failed to run model.');
     } finally {
       setRunning(false);
     }
@@ -476,55 +314,33 @@ export function ArenaTab() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-slate-100">
-            Live Side-by-Side Sovereign Action Arena
+            Sovereign Model Runner
           </h1>
           <p className="mt-0.5 text-xs text-slate-400">
-            Compare English-quantized baselines against RO-Quant compiled models on real Moldovan legal & citizen workflows.
+            Run your quantized RO-Quant model offline with imported reference sources and workplace document tools.
           </p>
         </div>
         <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          <span>Zero external API calls · Local artifact streaming</span>
+          <span>100% offline · Local GGUF runtime</span>
         </div>
       </div>
 
-      {/* Top Control Strip */}
+      {/* Control Card */}
       <div className="rounded-lg border border-[#1E293B] bg-[#0F1623] p-4">
         <div className="grid gap-4 lg:grid-cols-12 lg:items-end">
-          {/* Model A */}
-          <div className="lg:col-span-3">
+          {/* Single Model Selector */}
+          <div className="lg:col-span-5">
             <label
-              htmlFor="model-a-select"
-              className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-slate-400"
-            >
-              Model A (Baseline)
-            </label>
-            <select
-              id="model-a-select"
-              value={modelAId}
-              onChange={(e) => setModelAId(e.target.value)}
-              className="w-full rounded-md border border-[#1E293B] bg-[#0B0F17] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400"
-            >
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} · {Math.round(m.size_mb)} MB
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Model B */}
-          <div className="lg:col-span-3">
-            <label
-              htmlFor="model-b-select"
+              htmlFor="model-select"
               className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-emerald-400"
             >
-              Model B (RO-Quant Compiled)
+              Quantized Model
             </label>
             <select
-              id="model-b-select"
-              value={modelBId}
-              onChange={(e) => setModelBId(e.target.value)}
+              id="model-select"
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
               className="w-full rounded-md border border-emerald-500/35 bg-[#0B0F17] px-3 py-2 text-xs text-slate-100 outline-none focus:border-emerald-400"
             >
               {models.map((m) => (
@@ -536,7 +352,7 @@ export function ArenaTab() {
           </div>
 
           {/* Toggles */}
-          <div className="flex flex-wrap items-center gap-3 lg:col-span-4">
+          <div className="flex flex-wrap items-center gap-3 lg:col-span-5">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#1E293B] bg-[#0B0F17] px-3 py-2 text-xs text-slate-300 transition-colors hover:border-slate-600">
               <input
                 type="checkbox"
@@ -555,7 +371,7 @@ export function ArenaTab() {
                 onChange={(e) => setEnableSpeculative(e.target.checked)}
                 className="h-3.5 w-3.5 accent-sky-400"
               />
-              <span>RO Speculative Speedup</span>
+              <span>Speculative Speedup</span>
             </label>
           </div>
 
@@ -564,11 +380,11 @@ export function ArenaTab() {
             <button
               type="button"
               onClick={() => void handleRun()}
-              disabled={running || !prompt.trim() || !modelAId || !modelBId}
+              disabled={running || !prompt.trim() || !modelId}
               className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 lg:w-auto"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              <span>{running ? 'Running…' : 'Run Comparison'}</span>
+              <span>{running ? 'Running…' : 'Run Model'}</span>
             </button>
           </div>
         </div>
@@ -578,7 +394,7 @@ export function ArenaTab() {
           <div className="mb-2.5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">
               <Sparkles className="h-3 w-3 text-sky-400" />
-              Moldovan Scenarios
+              Moldovan Workflows
             </span>
             {SCENARIO_PRESETS.map((preset) => {
               const active = activePresetId === preset.id;
@@ -764,23 +580,105 @@ export function ArenaTab() {
         </div>
       )}
 
-      {/* Split-Screen Execution Cards */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ResultColumn
-          label="Model A · Baseline"
-          variant="baseline"
-          result={response?.model_a ?? null}
-          comparison={response?.model_b ?? null}
-          loading={running}
-        />
-        <ResultColumn
-          label="Model B · RO-Quant"
-          variant="sovereign"
-          result={response?.model_b ?? null}
-          comparison={response?.model_a ?? null}
-          loading={running}
-        />
-      </div>
+      {/* Single Full-Width Output Card */}
+      <section
+        data-testid="runner-output"
+        className="flex flex-col rounded-lg border border-emerald-500/35 bg-[#0F1623]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="rounded border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+              RO-Quant Output
+            </span>
+            <h3 className="truncate text-sm font-semibold text-slate-100">
+              {result ? result.model_name : 'Waiting for run'}
+            </h3>
+          </div>
+        </div>
+
+        {/* Live Metric Pills */}
+        <div className="grid grid-cols-3 gap-2 border-b border-[#1E293B] bg-[#0B0F17]/60 px-4 py-3">
+          <div className="rounded border border-[#1E293B] bg-[#0F1623] px-2.5 py-2">
+            <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500">
+              <Gauge className="h-3 w-3 text-sky-400" />
+              <span>RO Words/s</span>
+            </div>
+            <div className="mt-1 font-mono text-base font-semibold tabular-nums text-sky-300">
+              {running ? '—' : result ? result.ro_words_per_sec.toFixed(1) : '—'}
+            </div>
+          </div>
+
+          <div className="rounded border border-[#1E293B] bg-[#0F1623] px-2.5 py-2">
+            <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500">
+              <Clock className="h-3 w-3 text-slate-400" />
+              <span>Latency</span>
+            </div>
+            <div className="mt-1 font-mono text-base font-semibold tabular-nums text-slate-100">
+              {running ? '—' : result ? `${result.latency_ms.toLocaleString()} ms` : '—'}
+            </div>
+          </div>
+
+          <div className="rounded border border-[#1E293B] bg-[#0F1623] px-2.5 py-2">
+            <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-slate-500">
+              <HardDrive className="h-3 w-3 text-emerald-400" />
+              <span>RAM</span>
+            </div>
+            <div className="mt-1 font-mono text-base font-semibold tabular-nums text-slate-100">
+              {running ? '—' : result ? `${Math.round(result.ram_mb)} MB` : '—'}
+            </div>
+          </div>
+        </div>
+
+        {/* Output Body */}
+        <div className="flex-1 p-4">
+          {running ? (
+            <div className="space-y-2.5 py-4">
+              <div className="h-3 w-3/4 animate-pulse rounded bg-slate-800" />
+              <div className="h-3 w-full animate-pulse rounded bg-slate-800" />
+              <div className="h-3 w-5/6 animate-pulse rounded bg-slate-800" />
+            </div>
+          ) : result?.error ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-md border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-200"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <div>
+                <p className="font-semibold text-amber-300">Inference Error</p>
+                <p className="mt-1 font-mono text-[11px] text-amber-100/90">{result.error}</p>
+              </div>
+            </div>
+          ) : result ? (
+            <div className="whitespace-pre-wrap text-[13px] leading-relaxed text-slate-200">
+              {result.text}
+            </div>
+          ) : (
+            <div className="flex h-32 items-center justify-center rounded-md border border-dashed border-[#1E293B] text-xs text-slate-500">
+              Select a quantized model and workflow, then click Run Model
+            </div>
+          )}
+        </div>
+
+        {/* Tool Calls & File Downloads Panel */}
+        {!running && result && result.tool_calls.length > 0 && (
+          <div className="border-t border-[#1E293B] bg-[#0B0F17]/40 px-4 py-3.5">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <Wrench className="h-3 w-3 text-sky-400" />
+                Executed Tool Calls & File Downloads
+              </span>
+              <span className="font-mono text-[10px] text-slate-500">
+                {result.tool_calls.filter((t) => t.status === 'success').length}/{result.tool_calls.length} OK
+              </span>
+            </div>
+            <div className="space-y-2">
+              {result.tool_calls.map((tool, idx) => (
+                <ToolCallCard key={`${tool.name}-${idx}`} tool={tool} />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

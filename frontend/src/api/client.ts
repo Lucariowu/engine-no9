@@ -1,4 +1,5 @@
 import type {
+  ArenaResult,
   ArenaRunRequest,
   ArenaRunResponse,
   BenchmarksResponse,
@@ -10,6 +11,7 @@ import type {
   HealthResponse,
   LayerSensitivityResponse,
   ModelsResponse,
+  SingleRunRequest,
   SourceDeleteResponse,
   SourceItem,
   SourcesResponse,
@@ -249,6 +251,35 @@ export async function runArena(req: ArenaRunRequest): Promise<ArenaRunResponse> 
   } catch {
     setLiveStatus(false);
     return getFixtureArenaRun(req);
+  }
+}
+
+// 9b. POST /api/run (single-model Sovereign Runner)
+export async function runModel(req: SingleRunRequest): Promise<ArenaResult> {
+  if (forceFixtures) {
+    return getFixtureArenaRun({
+      prompt: req.prompt,
+      model_a_id: req.model_id,
+      model_b_id: req.model_id,
+      enable_tools: req.enable_tools,
+      enable_speculative: req.enable_speculative,
+    }).model_b;
+  }
+  try {
+    return await fetchJson<ArenaResult>(
+      '/api/run',
+      { method: 'POST', body: JSON.stringify(req) },
+      120000,
+    );
+  } catch {
+    setLiveStatus(false);
+    return getFixtureArenaRun({
+      prompt: req.prompt,
+      model_a_id: req.model_id,
+      model_b_id: req.model_id,
+      enable_tools: req.enable_tools,
+      enable_speculative: req.enable_speculative,
+    }).model_b;
   }
 }
 

@@ -28,6 +28,7 @@ import type {
 
 const REPO_CHIPS = [
   'Qwen/Qwen2.5-3B-Instruct',
+  'Qwen/Qwen2.5-0.5B-Instruct',
   'Qwen/Qwen2.5-7B-Instruct',
   'OpenLLM-Ro/RoLlama3-8b-Instruct',
   'meta-llama/Llama-3.2-3B-Instruct',

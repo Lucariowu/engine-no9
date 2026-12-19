@@ -22,10 +22,10 @@ interface StatusBarProps {
 }
 
 const TABS: { id: StudioTab; label: string; shortLabel: string; icon: typeof Swords }[] = [
-  { id: 'arena', label: '1. Action Arena', shortLabel: 'Arena', icon: Swords },
-  { id: 'compiler', label: '2. HF Compiler', shortLabel: 'Compiler', icon: Wrench },
+  { id: 'compiler', label: '1. Quantize & Compile', shortLabel: 'Quantize', icon: Wrench },
+  { id: 'arena', label: '2. Sovereign Runner', shortLabel: 'Runner', icon: Swords },
   { id: 'lab', label: '3. Layer & Token Lab', shortLabel: 'Lab', icon: FlaskConical },
-  { id: 'benchmarks', label: '4. Benchmarks & MDL TCO', shortLabel: 'Benchmarks', icon: BarChart3 },
+  { id: 'benchmarks', label: '4. Quantization Benchmarks', shortLabel: 'Benchmarks', icon: BarChart3 },
 ];
 
 export function StatusBar({ activeTab, onSelectTab }: StatusBarProps) {

@@ -39,7 +39,7 @@ describe('StatusBar', () => {
     expect(screen.getByText('CPU-ONLY')).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('tab', { name: /2\. HF Compiler/i }));
+    await user.click(screen.getByRole('tab', { name: /1\. Quantize & Compile/i }));
     expect(onSelectTab).toHaveBeenCalledWith('compiler');
   });
 

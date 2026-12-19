@@ -227,6 +227,15 @@ class ArenaRunResponse(BaseModel):
     model_b: ArenaResult
 
 
+class SingleRunRequest(BaseModel):
+    prompt: str
+    model_id: str
+    enable_tools: bool = True
+    enable_speculative: bool = False
+    use_sources: bool = True
+    source_ids: list[str] | None = None
+
+
 # --- 11. Offline Reference Sources (RAG import & management) ---
 
 
