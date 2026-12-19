@@ -1,0 +1,23 @@
+# Heavy ML artifacts (NEVER commit these — share via USB/LAN!)
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.imatrix
+work/
+models/
+generated_files/
+!artifacts/README.md
+!bench/*.json
+
+# Python / Node / OS
+__pycache__/
+.venv/
+venv/
+*.pyc
+.pytest_cache/
+node_modules/
+frontend/dist/
+.env
+.DS_Store
