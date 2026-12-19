@@ -226,6 +226,25 @@ class LlamaServerManager:
             "-t",
             str(_physical_cpu_cores()),
         ]
+        # Enable discrete Vulkan GPU offload automatically when available
+        if Path(binary_path).is_file() and (
+            "--device" in supported or "-ngl" in supported or "--n-gpu-layers" in supported
+        ):
+            try:
+                from forge.device import detect_gpu_device as detect_forge_gpu  # type: ignore[import-not-found]
+
+                gpu = detect_forge_gpu()
+                if gpu is not None and getattr(gpu, "device_id", None):
+                    if "--device" in supported:
+                        cmd.extend(["--device", str(gpu.device_id)])
+                    if "-ngl" in supported:
+                        cmd.extend(["-ngl", "99"])
+                    elif "--n-gpu-layers" in supported:
+                        cmd.extend(["--n-gpu-layers", "99"])
+                    logger.info("Using GPU offload: %s (%s)", gpu.device_id, getattr(gpu, "name", ""))
+            except Exception as exc:  # noqa: BLE001 — fall back to CPU cleanly
+                logger.debug("Skipping GPU offload detection: %s", exc)
+
         # Enable Jinja chat template rendering for native tool calling if supported
         if not supported or "--jinja" in supported:
             cmd.append("--jinja")
@@ -303,20 +322,21 @@ class LlamaServerManager:
 
             base_url = f"http://127.0.0.1:{port}"
             deadline = time.monotonic() + self._startup_timeout_s
-            while time.monotonic() < deadline:
-                if self._proc.poll() is not None:
-                    stderr_tail = (self._proc.stderr.read() if self._proc.stderr else "").strip()[-500:]
-                    self._stop_unlocked()
-                    raise RuntimeError(
-                        f"llama-server exited prematurely during startup: {stderr_tail or 'no stderr'}"
-                    )
-                try:
-                    resp = httpx.get(f"{base_url}/health", timeout=1.0)
-                    if resp.status_code == 200:
-                        return base_url
-                except httpx.HTTPError:
-                    pass
-                time.sleep(0.25)
+            with httpx.Client(trust_env=False) as client:
+                while time.monotonic() < deadline:
+                    if self._proc.poll() is not None:
+                        stderr_tail = (self._proc.stderr.read() if self._proc.stderr else "").strip()[-500:]
+                        self._stop_unlocked()
+                        raise RuntimeError(
+                            f"llama-server exited prematurely during startup: {stderr_tail or 'no stderr'}"
+                        )
+                    try:
+                        resp = client.get(f"{base_url}/health", timeout=1.0)
+                        if resp.status_code == 200:
+                            return base_url
+                    except httpx.HTTPError:
+                        pass
+                    time.sleep(0.25)
 
             self._stop_unlocked()
             raise TimeoutError(

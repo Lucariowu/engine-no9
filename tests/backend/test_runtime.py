@@ -187,7 +187,7 @@ def test_generate_completion_resilient_to_malformed_tool_call(monkeypatch) -> No
 def test_run_single_reports_missing_gguf_gracefully() -> None:
     mgr = runtime.LlamaServerManager()
     res = mgr.run_single(
-        model_id="qwen25-3b-ro-dyn-iq3xxs",
+        model_id="nonexistent-missing-model-xyz",
         prompt="Salut",
         enable_tools=False,
         enable_speculative=False,

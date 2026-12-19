@@ -86,6 +86,7 @@ def find_llama_server_binary() -> str | None:
 
     # Check common repo-local locations (gitignored / external binary drops)
     local_candidates = [
+        REPO_ROOT / "tools" / "llama.cpp" / "build" / "bin" / "llama-server",
         REPO_ROOT / "bin" / "llama-server",
         REPO_ROOT / "llama.cpp" / "build" / "bin" / "llama-server",
         REPO_ROOT / "backend" / "bin" / "llama-server",
