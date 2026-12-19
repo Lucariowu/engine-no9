@@ -42,6 +42,24 @@ describe('ArenaTab', () => {
   it('switches scenario presets and renders error states cleanly', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
+      if (url === '/api/sources') {
+        return {
+          ok: true,
+          json: async () => ({
+            sources: [
+              {
+                id: 'builtin-kb-moldova',
+                name: 'kb_moldova_official.txt',
+                source_type: 'builtin',
+                chars: 3250,
+                chunks: 22,
+                created_at: '2026-12-19T00:00:00+00:00',
+                builtin: true,
+              },
+            ],
+          }),
+        } as Response;
+      }
       if (url === '/api/models') {
         return {
           ok: true,
@@ -117,5 +135,35 @@ describe('ArenaTab', () => {
     });
     expect(screen.getByText(/Concediul anual are durata de 28 zile/i)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/arena/run', expect.any(Object));
+  });
+
+  it('imports pasted text source and removes it cleanly in fixture mode', async () => {
+    setForcedFixtures(true);
+    render(<ArenaTab />);
+    const user = userEvent.setup();
+
+    await waitFor(() => {
+      expect(screen.getByText('kb_moldova_official.txt')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Paste Text/i }));
+    await user.type(
+      screen.getByPlaceholderText(/Numele sursei/i),
+      'Contract_Demo.txt',
+    );
+    await user.type(
+      screen.getByPlaceholderText(/Lipiți textul oficial/i),
+      'Acest contract prevede plata în 15 zile lucrătoare.',
+    );
+    await user.click(screen.getByRole('button', { name: /Add Source/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Contract_Demo.txt')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Remove source Contract_Demo.txt/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('Contract_Demo.txt')).not.toBeInTheDocument();
+    });
   });
 });

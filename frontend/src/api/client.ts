@@ -10,6 +10,9 @@ import type {
   HealthResponse,
   LayerSensitivityResponse,
   ModelsResponse,
+  SourceDeleteResponse,
+  SourceItem,
+  SourcesResponse,
   TokenizerLabRequest,
   TokenizerLabResponse,
 } from '../types/contracts';
@@ -35,8 +38,18 @@ let activeMode: BackendMode = 'live';
 let forceFixtures = false;
 const listeners = new Set<ModeListener>();
 
-// Track simulated compile jobs when running in fixture mode
+// Track simulated compile jobs & fixture sources when running in fixture mode
 const fixtureJobs = new Map<string, { req: CompileRequest; polls: number }>();
+const BUILTIN_FIXTURE_SOURCE: SourceItem = {
+  id: 'builtin-kb-moldova',
+  name: 'kb_moldova_official.txt',
+  source_type: 'builtin',
+  chars: 3250,
+  chunks: 22,
+  created_at: '2026-12-19T00:00:00+00:00',
+  builtin: true,
+};
+let fixtureSources: SourceItem[] = [BUILTIN_FIXTURE_SOURCE];
 
 function emitMode() {
   listeners.forEach((fn) => fn(activeMode));
@@ -244,10 +257,118 @@ export function getFileDownloadUrl(filename: string): string {
   return `/api/files/${encodeURIComponent(filename)}`;
 }
 
+// 11. Offline Reference Sources (RAG import & management)
+export async function getSources(): Promise<SourcesResponse> {
+  if (forceFixtures) return { sources: [...fixtureSources] };
+  try {
+    return await fetchJson<SourcesResponse>('/api/sources');
+  } catch {
+    setLiveStatus(false);
+    return { sources: [...fixtureSources] };
+  }
+}
+
+export async function uploadSourceFile(file: File): Promise<SourceItem> {
+  if (forceFixtures) {
+    const item: SourceItem = {
+      id: `demo-src-${Date.now().toString(36)}`,
+      name: file.name,
+      source_type: file.name.split('.').pop()?.toLowerCase() ?? 'txt',
+      chars: Math.max(file.size, 120),
+      chunks: Math.max(1, Math.round(file.size / 400)),
+      created_at: new Date().toISOString(),
+      builtin: false,
+    };
+    fixtureSources = [BUILTIN_FIXTURE_SOURCE, item, ...fixtureSources.filter((s) => !s.builtin)];
+    return item;
+  }
+  const form = new FormData();
+  form.append('file', file);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(`${API_BASE}/api/sources/upload`, {
+      method: 'POST',
+      body: form,
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const err = (await res.json()) as { detail?: string };
+        if (err.detail) detail = err.detail;
+      } catch {
+        // ignore JSON parse failure
+      }
+      throw new Error(detail);
+    }
+    setLiveStatus(true);
+    return (await res.json()) as SourceItem;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function importSourceText(name: string, text: string): Promise<SourceItem> {
+  if (forceFixtures) {
+    const item: SourceItem = {
+      id: `demo-src-${Date.now().toString(36)}`,
+      name: name.trim() || 'text_importat.txt',
+      source_type: 'text',
+      chars: text.trim().length,
+      chunks: Math.max(1, text.trim().split(/\n\s*\n+/).length),
+      created_at: new Date().toISOString(),
+      builtin: false,
+    };
+    fixtureSources = [BUILTIN_FIXTURE_SOURCE, item, ...fixtureSources.filter((s) => !s.builtin)];
+    return item;
+  }
+  const res = await fetch(`${API_BASE}/api/sources/text`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, text }),
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const err = (await res.json()) as { detail?: string };
+      if (err.detail) detail = err.detail;
+    } catch {
+      // ignore JSON parse failure
+    }
+    throw new Error(detail);
+  }
+  setLiveStatus(true);
+  return (await res.json()) as SourceItem;
+}
+
+export async function deleteSource(id: string): Promise<SourceDeleteResponse> {
+  if (forceFixtures) {
+    fixtureSources = fixtureSources.filter((s) => s.id !== id || s.builtin);
+    return { deleted: true, id };
+  }
+  const res = await fetch(`${API_BASE}/api/sources/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const err = (await res.json()) as { detail?: string };
+      if (err.detail) detail = err.detail;
+    } catch {
+      // ignore JSON parse failure
+    }
+    throw new Error(detail);
+  }
+  setLiveStatus(true);
+  return (await res.json()) as SourceDeleteResponse;
+}
+
 // Internal helper for tests
 export function __resetClientStateForTests(): void {
   activeMode = 'live';
   forceFixtures = false;
   fixtureJobs.clear();
+  fixtureSources = [BUILTIN_FIXTURE_SOURCE];
   listeners.clear();
 }

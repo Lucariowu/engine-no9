@@ -198,6 +198,8 @@ class ArenaRunRequest(BaseModel):
     model_b_id: str
     enable_tools: bool
     enable_speculative: bool
+    use_sources: bool = False
+    source_ids: list[str] | None = None
 
 
 class ArenaToolCall(BaseModel):
@@ -223,3 +225,30 @@ class ArenaResult(BaseModel):
 class ArenaRunResponse(BaseModel):
     model_a: ArenaResult
     model_b: ArenaResult
+
+
+# --- 11. Offline Reference Sources (RAG import & management) ---
+
+
+class SourceItem(BaseModel):
+    id: str
+    name: str
+    source_type: str
+    chars: int
+    chunks: int
+    created_at: str
+    builtin: bool
+
+
+class SourcesResponse(BaseModel):
+    sources: list[SourceItem]
+
+
+class SourceTextImportRequest(BaseModel):
+    name: str
+    text: str
+
+
+class SourceDeleteResponse(BaseModel):
+    deleted: bool
+    id: str

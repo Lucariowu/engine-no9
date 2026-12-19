@@ -199,6 +199,8 @@ export interface ArenaRunRequest {
   model_b_id: string;
   enable_tools: boolean;
   enable_speculative: boolean;
+  use_sources?: boolean;
+  source_ids?: string[] | null;
 }
 
 export interface ToolCall {
@@ -227,3 +229,28 @@ export interface ArenaRunResponse {
 }
 
 // 10. GET /api/files/{filename} -> helper URL builder in api/client.ts
+
+// 11. Offline Reference Sources (RAG import & management)
+export interface SourceItem {
+  id: string;
+  name: string;
+  source_type: string;
+  chars: number;
+  chunks: number;
+  created_at: string;
+  builtin: boolean;
+}
+
+export interface SourcesResponse {
+  sources: SourceItem[];
+}
+
+export interface SourceTextImportRequest {
+  name: string;
+  text: string;
+}
+
+export interface SourceDeleteResponse {
+  deleted: boolean;
+  id: string;
+}

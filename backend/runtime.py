@@ -558,12 +558,23 @@ class LlamaServerManager:
         model_b_id: str,
         enable_tools: bool,
         enable_speculative: bool,
+        use_sources: bool = False,
+        source_ids: list[str] | None = None,
     ) -> tuple[ArenaResult, ArenaResult]:
         """Run Model A then unload/swap to Model B sequentially to prevent OOM."""
+        effective_prompt = prompt
+        if use_sources:
+            from backend.sources import build_grounded_prompt
+
+            effective_prompt, _ = build_grounded_prompt(
+                prompt,
+                source_ids=source_ids,
+                top_k=3,
+            )
         with self._arena_lock:
             result_a = self.run_single(
                 model_id=model_a_id,
-                prompt=prompt,
+                prompt=effective_prompt,
                 enable_tools=enable_tools,
                 enable_speculative=enable_speculative,
             )
@@ -571,7 +582,7 @@ class LlamaServerManager:
                 self.stop()
             result_b = self.run_single(
                 model_id=model_b_id,
-                prompt=prompt,
+                prompt=effective_prompt,
                 enable_tools=enable_tools,
                 enable_speculative=enable_speculative,
             )

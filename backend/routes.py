@@ -7,7 +7,7 @@ import re
 from typing import Any
 
 import psutil
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from backend.fallbacks import load_benchmark_results, load_layer_sensitivity
@@ -26,9 +26,19 @@ from backend.schemas import (
     ModelsResponse,
     RoTokenTax,
     SensitivityResponse,
+    SourceDeleteResponse,
+    SourceItem,
+    SourcesResponse,
+    SourceTextImportRequest,
     TokenizerLabRequest,
     TokenizerLabResponse,
     TokenizerResultEntry,
+)
+from backend.sources import (
+    delete_source,
+    import_file_source,
+    import_text_source,
+    list_sources,
 )
 from backend.tools import MEDIA_TYPES, resolve_safe_output_path
 
@@ -335,14 +345,61 @@ def post_tokenizer_lab(req: TokenizerLabRequest) -> TokenizerLabResponse:
 
 @router.post("/arena/run", response_model=ArenaRunResponse)
 def post_arena_run(req: ArenaRunRequest) -> ArenaRunResponse:
+    effective_prompt = req.prompt
+    if req.use_sources:
+        from backend.sources import build_grounded_prompt
+
+        effective_prompt, _ = build_grounded_prompt(
+            req.prompt,
+            source_ids=req.source_ids,
+            top_k=3,
+        )
     result_a, result_b = runtime_manager.run_arena(
-        prompt=req.prompt,
+        prompt=effective_prompt,
         model_a_id=req.model_a_id,
         model_b_id=req.model_b_id,
         enable_tools=req.enable_tools,
         enable_speculative=req.enable_speculative,
     )
     return ArenaRunResponse(model_a=result_a, model_b=result_b)
+
+
+# --- 11. Offline Reference Sources (RAG import & management) ---
+
+
+@router.get("/sources", response_model=SourcesResponse)
+def get_sources() -> SourcesResponse:
+    return SourcesResponse(sources=[SourceItem.model_validate(s) for s in list_sources()])
+
+
+@router.post("/sources/upload", response_model=SourceItem)
+async def post_sources_upload(file: UploadFile = File(...)) -> SourceItem:
+    raw = await file.read()
+    try:
+        entry = import_file_source(file.filename or "sursa.txt", raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return SourceItem.model_validate(entry)
+
+
+@router.post("/sources/text", response_model=SourceItem)
+def post_sources_text(req: SourceTextImportRequest) -> SourceItem:
+    try:
+        entry = import_text_source(req.name, req.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return SourceItem.model_validate(entry)
+
+
+@router.delete("/sources/{source_id}", response_model=SourceDeleteResponse)
+def delete_source_by_id(source_id: str) -> SourceDeleteResponse:
+    try:
+        deleted = delete_source(source_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Source '{source_id}' not found.")
+    return SourceDeleteResponse(deleted=True, id=source_id)
 
 
 # --- 10. GET /api/files/{filename} ---

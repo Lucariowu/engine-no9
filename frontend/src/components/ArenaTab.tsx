@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -12,13 +13,29 @@ import {
   Gauge,
   HardDrive,
   Play,
+  Plus,
   Sparkles,
+  Trash2,
+  Upload,
   Wrench,
   XCircle,
   Zap,
 } from 'lucide-react';
-import { getModels, runArena } from '../api/client';
-import type { ArenaResult, ArenaRunResponse, ModelItem, ToolCall } from '../types/contracts';
+import {
+  deleteSource,
+  getModels,
+  getSources,
+  importSourceText,
+  runArena,
+  uploadSourceFile,
+} from '../api/client';
+import type {
+  ArenaResult,
+  ArenaRunResponse,
+  ModelItem,
+  SourceItem,
+  ToolCall,
+} from '../types/contracts';
 
 interface ScenarioPreset {
   id: string;
@@ -318,6 +335,17 @@ export function ArenaTab() {
   const [runError, setRunError] = useState<string | null>(null);
   const [response, setResponse] = useState<ArenaRunResponse | null>(null);
 
+  // Offline Reference Sources (RAG)
+  const [sources, setSources] = useState<SourceItem[]>([]);
+  const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
+  const [useSources, setUseSources] = useState<boolean>(true);
+  const [showPasteSource, setShowPasteSource] = useState<boolean>(false);
+  const [pasteName, setPasteName] = useState<string>('');
+  const [pasteText, setPasteText] = useState<string>('');
+  const [sourceBusy, setSourceBusy] = useState<boolean>(false);
+  const [sourceError, setSourceError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   useEffect(() => {
     let active = true;
     const loadModels = async () => {
@@ -334,11 +362,85 @@ export function ArenaTab() {
         setModelBId((prev) => prev || roQuant.id);
       }
     };
+    const loadSources = async () => {
+      const data = await getSources();
+      if (!active) return;
+      setSources(data.sources);
+      setSelectedSourceIds(data.sources.map((s) => s.id));
+    };
     void loadModels();
+    void loadSources();
     return () => {
       active = false;
     };
   }, []);
+
+  const handleToggleSource = (id: string) => {
+    setSelectedSourceIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
+  const handleUploadFile = async (file: File | null) => {
+    if (!file) return;
+    setSourceBusy(true);
+    setSourceError(null);
+    try {
+      const created = await uploadSourceFile(file);
+      setSources((prev) => [
+        ...prev.filter((s) => s.builtin),
+        created,
+        ...prev.filter((s) => !s.builtin && s.id !== created.id),
+      ]);
+      setSelectedSourceIds((prev) => (prev.includes(created.id) ? prev : [...prev, created.id]));
+      setUseSources(true);
+    } catch (err) {
+      setSourceError(err instanceof Error ? err.message : 'Failed to import file source.');
+    } finally {
+      setSourceBusy(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleImportText = async () => {
+    if (!pasteText.trim()) return;
+    setSourceBusy(true);
+    setSourceError(null);
+    try {
+      const created = await importSourceText(
+        pasteName.trim() || 'nota_importata.txt',
+        pasteText.trim(),
+      );
+      setSources((prev) => [
+        ...prev.filter((s) => s.builtin),
+        created,
+        ...prev.filter((s) => !s.builtin && s.id !== created.id),
+      ]);
+      setSelectedSourceIds((prev) => (prev.includes(created.id) ? prev : [...prev, created.id]));
+      setPasteName('');
+      setPasteText('');
+      setShowPasteSource(false);
+      setUseSources(true);
+    } catch (err) {
+      setSourceError(err instanceof Error ? err.message : 'Failed to import text source.');
+    } finally {
+      setSourceBusy(false);
+    }
+  };
+
+  const handleDeleteSource = async (id: string) => {
+    setSourceBusy(true);
+    setSourceError(null);
+    try {
+      await deleteSource(id);
+      setSources((prev) => prev.filter((s) => s.id !== id));
+      setSelectedSourceIds((prev) => prev.filter((sid) => sid !== id));
+    } catch (err) {
+      setSourceError(err instanceof Error ? err.message : 'Failed to delete source.');
+    } finally {
+      setSourceBusy(false);
+    }
+  };
 
   const handleSelectPreset = (preset: ScenarioPreset) => {
     setActivePresetId(preset.id);
@@ -357,6 +459,8 @@ export function ArenaTab() {
         model_b_id: modelBId,
         enable_tools: enableTools,
         enable_speculative: enableSpeculative,
+        use_sources: useSources && selectedSourceIds.length > 0,
+        source_ids: useSources ? selectedSourceIds : null,
       });
       setResponse(res);
     } catch (err) {
@@ -507,6 +611,145 @@ export function ArenaTab() {
             placeholder="Introduceți o cerință în limba română (cu sau fără diacritice)..."
             className="w-full resize-none rounded-md border border-[#1E293B] bg-[#0B0F17] px-3 py-2 text-sm text-slate-100 placeholder-slate-600 outline-none focus:border-sky-400"
           />
+        </div>
+
+        {/* Reference Sources (Offline RAG) */}
+        <div className="mt-4 border-t border-[#1E293B] pt-4" data-testid="sources-panel">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={useSources}
+                  onChange={(e) => setUseSources(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-emerald-500"
+                />
+                <BookOpen className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Reference Sources (Offline RAG)</span>
+              </label>
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                {selectedSourceIds.length}/{sources.length} active
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".txt,.md,.docx,.pdf,.json"
+                aria-label="Import source file"
+                className="hidden"
+                onChange={(e) => void handleUploadFile(e.target.files?.[0] ?? null)}
+              />
+              <button
+                type="button"
+                disabled={sourceBusy}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition-colors hover:border-sky-400/50 hover:text-sky-300 disabled:opacity-50"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Import File</span>
+                <span className="font-mono text-[10px] text-slate-500">.txt/.md/.docx/.pdf</span>
+              </button>
+              <button
+                type="button"
+                disabled={sourceBusy}
+                onClick={() => setShowPasteSource((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#1E293B] bg-[#0B0F17] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition-colors hover:border-emerald-400/50 hover:text-emerald-300 disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Paste Text</span>
+              </button>
+            </div>
+          </div>
+
+          {sourceError && (
+            <div
+              role="alert"
+              className="mt-2.5 flex items-center gap-2 rounded border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200"
+            >
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <span>{sourceError}</span>
+            </div>
+          )}
+
+          {showPasteSource && (
+            <div className="mt-3 space-y-2 rounded-md border border-[#1E293B] bg-[#0B0F17] p-3">
+              <input
+                type="text"
+                value={pasteName}
+                onChange={(e) => setPasteName(e.target.value)}
+                placeholder="Numele sursei (ex: Contract_Furnizor.txt, Codul_Fiscal_Art83.txt)"
+                className="w-full rounded border border-[#1E293B] bg-[#0F1623] px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-emerald-400"
+              />
+              <textarea
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+                rows={3}
+                placeholder="Lipiți textul oficial, extrasul de lege, factura sau notele de lucru în limba română..."
+                className="w-full resize-y rounded border border-[#1E293B] bg-[#0F1623] px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-emerald-400"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPasteSource(false)}
+                  className="rounded border border-[#1E293B] px-2.5 py-1 text-[11px] text-slate-400 hover:text-slate-200"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={sourceBusy || !pasteText.trim()}
+                  onClick={() => void handleImportText()}
+                  className="inline-flex items-center gap-1 rounded bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>Add Source</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {sources.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {sources.map((src) => {
+                const active = selectedSourceIds.includes(src.id);
+                return (
+                  <div
+                    key={src.id}
+                    className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                      active && useSources
+                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+                        : 'border-[#1E293B] bg-[#0B0F17] text-slate-400'
+                    }`}
+                  >
+                    <label className="inline-flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={active}
+                        onChange={() => handleToggleSource(src.id)}
+                        className="h-3 w-3 accent-emerald-500"
+                      />
+                      <span className="max-w-[180px] truncate font-medium">{src.name}</span>
+                      <span className="font-mono text-[10px] opacity-70">
+                        {src.chunks}ch
+                      </span>
+                    </label>
+                    {!src.builtin && (
+                      <button
+                        type="button"
+                        aria-label={`Remove source ${src.name}`}
+                        onClick={() => void handleDeleteSource(src.id)}
+                        className="rounded-full p-0.5 text-slate-500 transition-colors hover:bg-red-500/15 hover:text-red-400"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
