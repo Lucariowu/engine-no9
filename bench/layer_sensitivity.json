@@ -1,0 +1,2525 @@
+{
+  "model_name": "Qwen/Qwen2.5-3B-Instruct",
+  "layers": [
+    {
+      "layer_idx": 0,
+      "tensor_name": "blk.0.attn_k.weight",
+      "en_kurtosis": 61.9029,
+      "ro_kurtosis": 66.1703,
+      "delta_kl_en": 0.011147,
+      "delta_kl_ro": 0.011914,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 0,
+      "tensor_name": "blk.0.attn_output.weight",
+      "en_kurtosis": 108.6622,
+      "ro_kurtosis": 82.7525,
+      "delta_kl_en": 0.019561,
+      "delta_kl_ro": 0.014897,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 0,
+      "tensor_name": "blk.0.attn_q.weight",
+      "en_kurtosis": 61.9029,
+      "ro_kurtosis": 66.1703,
+      "delta_kl_en": 0.011147,
+      "delta_kl_ro": 0.011914,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 0,
+      "tensor_name": "blk.0.attn_v.weight",
+      "en_kurtosis": 61.9029,
+      "ro_kurtosis": 66.1703,
+      "delta_kl_en": 0.011147,
+      "delta_kl_ro": 0.011914,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 0,
+      "tensor_name": "blk.0.ffn_down.weight",
+      "en_kurtosis": 235.2072,
+      "ro_kurtosis": 164.765,
+      "delta_kl_en": 0.042339,
+      "delta_kl_ro": 0.029659,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 0,
+      "tensor_name": "blk.0.ffn_gate.weight",
+      "en_kurtosis": 153.4593,
+      "ro_kurtosis": 33.2036,
+      "delta_kl_en": 0.027624,
+      "delta_kl_ro": 0.005978,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 0,
+      "tensor_name": "blk.0.ffn_up.weight",
+      "en_kurtosis": 153.4593,
+      "ro_kurtosis": 33.2036,
+      "delta_kl_en": 0.027624,
+      "delta_kl_ro": 0.005978,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 1,
+      "tensor_name": "blk.1.attn_k.weight",
+      "en_kurtosis": 280.4609,
+      "ro_kurtosis": 333.8896,
+      "delta_kl_en": 0.050484,
+      "delta_kl_ro": 0.060101,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 1,
+      "tensor_name": "blk.1.attn_output.weight",
+      "en_kurtosis": 137.0199,
+      "ro_kurtosis": 125.5726,
+      "delta_kl_en": 0.024664,
+      "delta_kl_ro": 0.022604,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 1,
+      "tensor_name": "blk.1.attn_q.weight",
+      "en_kurtosis": 280.4609,
+      "ro_kurtosis": 333.8896,
+      "delta_kl_en": 0.050484,
+      "delta_kl_ro": 0.060101,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 1,
+      "tensor_name": "blk.1.attn_v.weight",
+      "en_kurtosis": 280.4609,
+      "ro_kurtosis": 333.8896,
+      "delta_kl_en": 0.050484,
+      "delta_kl_ro": 0.060101,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 1,
+      "tensor_name": "blk.1.ffn_down.weight",
+      "en_kurtosis": 1902.8783,
+      "ro_kurtosis": 322.8139,
+      "delta_kl_en": 0.342518,
+      "delta_kl_ro": 0.058107,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 1,
+      "tensor_name": "blk.1.ffn_gate.weight",
+      "en_kurtosis": 1104.1897,
+      "ro_kurtosis": 1185.6655,
+      "delta_kl_en": 0.201254,
+      "delta_kl_ro": 0.21592,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 1,
+      "tensor_name": "blk.1.ffn_up.weight",
+      "en_kurtosis": 1104.1897,
+      "ro_kurtosis": 1185.6655,
+      "delta_kl_en": 0.201254,
+      "delta_kl_ro": 0.21592,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 2,
+      "tensor_name": "blk.2.attn_k.weight",
+      "en_kurtosis": 176.7736,
+      "ro_kurtosis": 246.0227,
+      "delta_kl_en": 0.031821,
+      "delta_kl_ro": 0.044286,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 2,
+      "tensor_name": "blk.2.attn_output.weight",
+      "en_kurtosis": 30.7197,
+      "ro_kurtosis": 6.9413,
+      "delta_kl_en": 0.00553,
+      "delta_kl_ro": 0.00125,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 2,
+      "tensor_name": "blk.2.attn_q.weight",
+      "en_kurtosis": 176.7736,
+      "ro_kurtosis": 246.0227,
+      "delta_kl_en": 0.031821,
+      "delta_kl_ro": 0.044286,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 2,
+      "tensor_name": "blk.2.attn_v.weight",
+      "en_kurtosis": 176.7736,
+      "ro_kurtosis": 246.0227,
+      "delta_kl_en": 0.031821,
+      "delta_kl_ro": 0.044286,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 2,
+      "tensor_name": "blk.2.ffn_down.weight",
+      "en_kurtosis": 10797.6191,
+      "ro_kurtosis": 10548.5039,
+      "delta_kl_en": 1.944109,
+      "delta_kl_ro": 1.899168,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 2,
+      "tensor_name": "blk.2.ffn_gate.weight",
+      "en_kurtosis": 748.3152,
+      "ro_kurtosis": 742.6969,
+      "delta_kl_en": 0.13498,
+      "delta_kl_ro": 0.133947,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 2,
+      "tensor_name": "blk.2.ffn_up.weight",
+      "en_kurtosis": 748.3152,
+      "ro_kurtosis": 742.6969,
+      "delta_kl_en": 0.13498,
+      "delta_kl_ro": 0.133947,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 3,
+      "tensor_name": "blk.3.attn_k.weight",
+      "en_kurtosis": 217.2247,
+      "ro_kurtosis": 216.8811,
+      "delta_kl_en": 0.039107,
+      "delta_kl_ro": 0.039045,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 3,
+      "tensor_name": "blk.3.attn_output.weight",
+      "en_kurtosis": 30.9652,
+      "ro_kurtosis": 31.3974,
+      "delta_kl_en": 0.005574,
+      "delta_kl_ro": 0.005652,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 3,
+      "tensor_name": "blk.3.attn_q.weight",
+      "en_kurtosis": 217.2247,
+      "ro_kurtosis": 216.8811,
+      "delta_kl_en": 0.039107,
+      "delta_kl_ro": 0.039045,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 3,
+      "tensor_name": "blk.3.attn_v.weight",
+      "en_kurtosis": 217.2247,
+      "ro_kurtosis": 216.8811,
+      "delta_kl_en": 0.039107,
+      "delta_kl_ro": 0.039045,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 3,
+      "tensor_name": "blk.3.ffn_down.weight",
+      "en_kurtosis": 890.8257,
+      "ro_kurtosis": 6135.1846,
+      "delta_kl_en": 0.160353,
+      "delta_kl_ro": 1.104338,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 3,
+      "tensor_name": "blk.3.ffn_gate.weight",
+      "en_kurtosis": 671.4704,
+      "ro_kurtosis": 609.9069,
+      "delta_kl_en": 0.120994,
+      "delta_kl_ro": 0.109897,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 3,
+      "tensor_name": "blk.3.ffn_up.weight",
+      "en_kurtosis": 671.4704,
+      "ro_kurtosis": 609.9069,
+      "delta_kl_en": 0.120994,
+      "delta_kl_ro": 0.109897,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 4,
+      "tensor_name": "blk.4.attn_k.weight",
+      "en_kurtosis": 189.2784,
+      "ro_kurtosis": 304.4387,
+      "delta_kl_en": 0.034076,
+      "delta_kl_ro": 0.054805,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 4,
+      "tensor_name": "blk.4.attn_output.weight",
+      "en_kurtosis": 42.8892,
+      "ro_kurtosis": 9.4004,
+      "delta_kl_en": 0.007721,
+      "delta_kl_ro": 0.001693,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 4,
+      "tensor_name": "blk.4.attn_q.weight",
+      "en_kurtosis": 189.2784,
+      "ro_kurtosis": 304.4387,
+      "delta_kl_en": 0.034076,
+      "delta_kl_ro": 0.054805,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 4,
+      "tensor_name": "blk.4.attn_v.weight",
+      "en_kurtosis": 189.2784,
+      "ro_kurtosis": 304.4387,
+      "delta_kl_en": 0.034076,
+      "delta_kl_ro": 0.054805,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 4,
+      "tensor_name": "blk.4.ffn_down.weight",
+      "en_kurtosis": 93.317,
+      "ro_kurtosis": 65.2312,
+      "delta_kl_en": 0.016798,
+      "delta_kl_ro": 0.011743,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 4,
+      "tensor_name": "blk.4.ffn_gate.weight",
+      "en_kurtosis": 686.1515,
+      "ro_kurtosis": 521.7817,
+      "delta_kl_en": 0.123595,
+      "delta_kl_ro": 0.093991,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 4,
+      "tensor_name": "blk.4.ffn_up.weight",
+      "en_kurtosis": 686.1515,
+      "ro_kurtosis": 521.7817,
+      "delta_kl_en": 0.123595,
+      "delta_kl_ro": 0.093991,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 5,
+      "tensor_name": "blk.5.attn_k.weight",
+      "en_kurtosis": 190.1355,
+      "ro_kurtosis": 291.9948,
+      "delta_kl_en": 0.034236,
+      "delta_kl_ro": 0.052571,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 5,
+      "tensor_name": "blk.5.attn_output.weight",
+      "en_kurtosis": 395.7307,
+      "ro_kurtosis": 73.7972,
+      "delta_kl_en": 0.071232,
+      "delta_kl_ro": 0.013284,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 5,
+      "tensor_name": "blk.5.attn_q.weight",
+      "en_kurtosis": 190.1355,
+      "ro_kurtosis": 291.9948,
+      "delta_kl_en": 0.034236,
+      "delta_kl_ro": 0.052571,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 5,
+      "tensor_name": "blk.5.attn_v.weight",
+      "en_kurtosis": 190.1355,
+      "ro_kurtosis": 291.9948,
+      "delta_kl_en": 0.034236,
+      "delta_kl_ro": 0.052571,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 5,
+      "tensor_name": "blk.5.ffn_down.weight",
+      "en_kurtosis": 74.2102,
+      "ro_kurtosis": 19.6787,
+      "delta_kl_en": 0.013359,
+      "delta_kl_ro": 0.003545,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 5,
+      "tensor_name": "blk.5.ffn_gate.weight",
+      "en_kurtosis": 1179.1547,
+      "ro_kurtosis": 1110.7285,
+      "delta_kl_en": 0.212359,
+      "delta_kl_ro": 0.2,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 5,
+      "tensor_name": "blk.5.ffn_up.weight",
+      "en_kurtosis": 1179.1547,
+      "ro_kurtosis": 1110.7285,
+      "delta_kl_en": 0.212359,
+      "delta_kl_ro": 0.2,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 6,
+      "tensor_name": "blk.6.attn_k.weight",
+      "en_kurtosis": 300.1205,
+      "ro_kurtosis": 413.0898,
+      "delta_kl_en": 0.054031,
+      "delta_kl_ro": 0.074365,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 6,
+      "tensor_name": "blk.6.attn_output.weight",
+      "en_kurtosis": 41.9668,
+      "ro_kurtosis": 22.0054,
+      "delta_kl_en": 0.007555,
+      "delta_kl_ro": 0.003962,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 6,
+      "tensor_name": "blk.6.attn_q.weight",
+      "en_kurtosis": 300.1205,
+      "ro_kurtosis": 413.0898,
+      "delta_kl_en": 0.054031,
+      "delta_kl_ro": 0.074365,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 6,
+      "tensor_name": "blk.6.attn_v.weight",
+      "en_kurtosis": 300.1205,
+      "ro_kurtosis": 413.0898,
+      "delta_kl_en": 0.054031,
+      "delta_kl_ro": 0.074365,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 6,
+      "tensor_name": "blk.6.ffn_down.weight",
+      "en_kurtosis": 52.9729,
+      "ro_kurtosis": 3595.9575,
+      "delta_kl_en": 0.009537,
+      "delta_kl_ro": 0.647277,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 6,
+      "tensor_name": "blk.6.ffn_gate.weight",
+      "en_kurtosis": 967.9394,
+      "ro_kurtosis": 811.5873,
+      "delta_kl_en": 0.174333,
+      "delta_kl_ro": 0.14615,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 6,
+      "tensor_name": "blk.6.ffn_up.weight",
+      "en_kurtosis": 967.9394,
+      "ro_kurtosis": 811.5873,
+      "delta_kl_en": 0.174333,
+      "delta_kl_ro": 0.14615,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 7,
+      "tensor_name": "blk.7.attn_k.weight",
+      "en_kurtosis": 222.4641,
+      "ro_kurtosis": 348.4504,
+      "delta_kl_en": 0.040054,
+      "delta_kl_ro": 0.062732,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 7,
+      "tensor_name": "blk.7.attn_output.weight",
+      "en_kurtosis": 10.0243,
+      "ro_kurtosis": 30.3268,
+      "delta_kl_en": 0.001805,
+      "delta_kl_ro": 0.00546,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 7,
+      "tensor_name": "blk.7.attn_q.weight",
+      "en_kurtosis": 222.4641,
+      "ro_kurtosis": 348.4504,
+      "delta_kl_en": 0.040054,
+      "delta_kl_ro": 0.062732,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 7,
+      "tensor_name": "blk.7.attn_v.weight",
+      "en_kurtosis": 222.4641,
+      "ro_kurtosis": 348.4504,
+      "delta_kl_en": 0.040054,
+      "delta_kl_ro": 0.062732,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 7,
+      "tensor_name": "blk.7.ffn_down.weight",
+      "en_kurtosis": 38.4011,
+      "ro_kurtosis": 989.6415,
+      "delta_kl_en": 0.006915,
+      "delta_kl_ro": 0.178141,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 7,
+      "tensor_name": "blk.7.ffn_gate.weight",
+      "en_kurtosis": 541.9888,
+      "ro_kurtosis": 271.7774,
+      "delta_kl_en": 0.097631,
+      "delta_kl_ro": 0.048972,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 7,
+      "tensor_name": "blk.7.ffn_up.weight",
+      "en_kurtosis": 541.9888,
+      "ro_kurtosis": 271.7774,
+      "delta_kl_en": 0.097631,
+      "delta_kl_ro": 0.048972,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 8,
+      "tensor_name": "blk.8.attn_k.weight",
+      "en_kurtosis": 304.6062,
+      "ro_kurtosis": 309.0044,
+      "delta_kl_en": 0.054841,
+      "delta_kl_ro": 0.055633,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 8,
+      "tensor_name": "blk.8.attn_output.weight",
+      "en_kurtosis": 54.716,
+      "ro_kurtosis": 33.8679,
+      "delta_kl_en": 0.00985,
+      "delta_kl_ro": 0.006097,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 8,
+      "tensor_name": "blk.8.attn_q.weight",
+      "en_kurtosis": 304.6062,
+      "ro_kurtosis": 309.0044,
+      "delta_kl_en": 0.054841,
+      "delta_kl_ro": 0.055633,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 8,
+      "tensor_name": "blk.8.attn_v.weight",
+      "en_kurtosis": 304.6062,
+      "ro_kurtosis": 309.0044,
+      "delta_kl_en": 0.054841,
+      "delta_kl_ro": 0.055633,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 8,
+      "tensor_name": "blk.8.ffn_down.weight",
+      "en_kurtosis": 1713.6294,
+      "ro_kurtosis": 101.3619,
+      "delta_kl_en": 0.308457,
+      "delta_kl_ro": 0.018251,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 8,
+      "tensor_name": "blk.8.ffn_gate.weight",
+      "en_kurtosis": 326.5766,
+      "ro_kurtosis": 243.5407,
+      "delta_kl_en": 0.058841,
+      "delta_kl_ro": 0.043883,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 8,
+      "tensor_name": "blk.8.ffn_up.weight",
+      "en_kurtosis": 326.5766,
+      "ro_kurtosis": 243.5407,
+      "delta_kl_en": 0.058841,
+      "delta_kl_ro": 0.043883,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 9,
+      "tensor_name": "blk.9.attn_k.weight",
+      "en_kurtosis": 342.1471,
+      "ro_kurtosis": 379.4381,
+      "delta_kl_en": 0.061597,
+      "delta_kl_ro": 0.068309,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 9,
+      "tensor_name": "blk.9.attn_output.weight",
+      "en_kurtosis": 24.3645,
+      "ro_kurtosis": 19.0923,
+      "delta_kl_en": 0.004387,
+      "delta_kl_ro": 0.003438,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 9,
+      "tensor_name": "blk.9.attn_q.weight",
+      "en_kurtosis": 342.1471,
+      "ro_kurtosis": 379.4381,
+      "delta_kl_en": 0.061597,
+      "delta_kl_ro": 0.068309,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 9,
+      "tensor_name": "blk.9.attn_v.weight",
+      "en_kurtosis": 342.1471,
+      "ro_kurtosis": 379.4381,
+      "delta_kl_en": 0.061597,
+      "delta_kl_ro": 0.068309,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 9,
+      "tensor_name": "blk.9.ffn_down.weight",
+      "en_kurtosis": 30.4899,
+      "ro_kurtosis": 743.4819,
+      "delta_kl_en": 0.005493,
+      "delta_kl_ro": 0.133833,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 9,
+      "tensor_name": "blk.9.ffn_gate.weight",
+      "en_kurtosis": 272.2156,
+      "ro_kurtosis": 280.3274,
+      "delta_kl_en": 0.049044,
+      "delta_kl_ro": 0.050499,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 9,
+      "tensor_name": "blk.9.ffn_up.weight",
+      "en_kurtosis": 272.2156,
+      "ro_kurtosis": 280.3274,
+      "delta_kl_en": 0.049044,
+      "delta_kl_ro": 0.050499,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 10,
+      "tensor_name": "blk.10.attn_k.weight",
+      "en_kurtosis": 280.0149,
+      "ro_kurtosis": 310.2379,
+      "delta_kl_en": 0.050417,
+      "delta_kl_ro": 0.055857,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 10,
+      "tensor_name": "blk.10.attn_output.weight",
+      "en_kurtosis": 47.1489,
+      "ro_kurtosis": 17.9848,
+      "delta_kl_en": 0.008488,
+      "delta_kl_ro": 0.003238,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 10,
+      "tensor_name": "blk.10.attn_q.weight",
+      "en_kurtosis": 280.0149,
+      "ro_kurtosis": 310.2379,
+      "delta_kl_en": 0.050417,
+      "delta_kl_ro": 0.055857,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 10,
+      "tensor_name": "blk.10.attn_v.weight",
+      "en_kurtosis": 280.0149,
+      "ro_kurtosis": 310.2379,
+      "delta_kl_en": 0.050417,
+      "delta_kl_ro": 0.055857,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 10,
+      "tensor_name": "blk.10.ffn_down.weight",
+      "en_kurtosis": 33.4284,
+      "ro_kurtosis": 318.3693,
+      "delta_kl_en": 0.006023,
+      "delta_kl_ro": 0.057315,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 10,
+      "tensor_name": "blk.10.ffn_gate.weight",
+      "en_kurtosis": 269.3591,
+      "ro_kurtosis": 245.406,
+      "delta_kl_en": 0.048513,
+      "delta_kl_ro": 0.044198,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 10,
+      "tensor_name": "blk.10.ffn_up.weight",
+      "en_kurtosis": 269.3591,
+      "ro_kurtosis": 245.406,
+      "delta_kl_en": 0.048513,
+      "delta_kl_ro": 0.044198,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 11,
+      "tensor_name": "blk.11.attn_k.weight",
+      "en_kurtosis": 288.8081,
+      "ro_kurtosis": 279.683,
+      "delta_kl_en": 0.051997,
+      "delta_kl_ro": 0.050354,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 11,
+      "tensor_name": "blk.11.attn_output.weight",
+      "en_kurtosis": 11.3809,
+      "ro_kurtosis": 13.7511,
+      "delta_kl_en": 0.00205,
+      "delta_kl_ro": 0.002477,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 11,
+      "tensor_name": "blk.11.attn_q.weight",
+      "en_kurtosis": 288.8081,
+      "ro_kurtosis": 279.683,
+      "delta_kl_en": 0.051997,
+      "delta_kl_ro": 0.050354,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 11,
+      "tensor_name": "blk.11.attn_v.weight",
+      "en_kurtosis": 288.8081,
+      "ro_kurtosis": 279.683,
+      "delta_kl_en": 0.051997,
+      "delta_kl_ro": 0.050354,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 11,
+      "tensor_name": "blk.11.ffn_down.weight",
+      "en_kurtosis": 23.1631,
+      "ro_kurtosis": 24.6288,
+      "delta_kl_en": 0.004175,
+      "delta_kl_ro": 0.00444,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 11,
+      "tensor_name": "blk.11.ffn_gate.weight",
+      "en_kurtosis": 239.6676,
+      "ro_kurtosis": 211.5309,
+      "delta_kl_en": 0.043152,
+      "delta_kl_ro": 0.038088,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 11,
+      "tensor_name": "blk.11.ffn_up.weight",
+      "en_kurtosis": 239.6676,
+      "ro_kurtosis": 211.5309,
+      "delta_kl_en": 0.043152,
+      "delta_kl_ro": 0.038088,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 12,
+      "tensor_name": "blk.12.attn_k.weight",
+      "en_kurtosis": 293.8622,
+      "ro_kurtosis": 296.8035,
+      "delta_kl_en": 0.052907,
+      "delta_kl_ro": 0.053436,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 12,
+      "tensor_name": "blk.12.attn_output.weight",
+      "en_kurtosis": 61.8032,
+      "ro_kurtosis": 24.325,
+      "delta_kl_en": 0.011127,
+      "delta_kl_ro": 0.00438,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 12,
+      "tensor_name": "blk.12.attn_q.weight",
+      "en_kurtosis": 293.8622,
+      "ro_kurtosis": 296.8035,
+      "delta_kl_en": 0.052907,
+      "delta_kl_ro": 0.053436,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 12,
+      "tensor_name": "blk.12.attn_v.weight",
+      "en_kurtosis": 293.8622,
+      "ro_kurtosis": 296.8035,
+      "delta_kl_en": 0.052907,
+      "delta_kl_ro": 0.053436,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 12,
+      "tensor_name": "blk.12.ffn_down.weight",
+      "en_kurtosis": 15.9354,
+      "ro_kurtosis": 36.3894,
+      "delta_kl_en": 0.002875,
+      "delta_kl_ro": 0.006557,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 12,
+      "tensor_name": "blk.12.ffn_gate.weight",
+      "en_kurtosis": 244.7846,
+      "ro_kurtosis": 259.8678,
+      "delta_kl_en": 0.044075,
+      "delta_kl_ro": 0.046791,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 12,
+      "tensor_name": "blk.12.ffn_up.weight",
+      "en_kurtosis": 244.7846,
+      "ro_kurtosis": 259.8678,
+      "delta_kl_en": 0.044075,
+      "delta_kl_ro": 0.046791,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 13,
+      "tensor_name": "blk.13.attn_k.weight",
+      "en_kurtosis": 335.2521,
+      "ro_kurtosis": 403.324,
+      "delta_kl_en": 0.060359,
+      "delta_kl_ro": 0.072612,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 13,
+      "tensor_name": "blk.13.attn_output.weight",
+      "en_kurtosis": 60.1174,
+      "ro_kurtosis": 23.5657,
+      "delta_kl_en": 0.010823,
+      "delta_kl_ro": 0.004244,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 13,
+      "tensor_name": "blk.13.attn_q.weight",
+      "en_kurtosis": 335.2521,
+      "ro_kurtosis": 403.324,
+      "delta_kl_en": 0.060359,
+      "delta_kl_ro": 0.072612,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 13,
+      "tensor_name": "blk.13.attn_v.weight",
+      "en_kurtosis": 335.2521,
+      "ro_kurtosis": 403.324,
+      "delta_kl_en": 0.060359,
+      "delta_kl_ro": 0.072612,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 13,
+      "tensor_name": "blk.13.ffn_down.weight",
+      "en_kurtosis": 26.2828,
+      "ro_kurtosis": 32.9736,
+      "delta_kl_en": 0.004736,
+      "delta_kl_ro": 0.005941,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 13,
+      "tensor_name": "blk.13.ffn_gate.weight",
+      "en_kurtosis": 280.7852,
+      "ro_kurtosis": 274.3463,
+      "delta_kl_en": 0.050549,
+      "delta_kl_ro": 0.049391,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 13,
+      "tensor_name": "blk.13.ffn_up.weight",
+      "en_kurtosis": 280.7852,
+      "ro_kurtosis": 274.3463,
+      "delta_kl_en": 0.050549,
+      "delta_kl_ro": 0.049391,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 14,
+      "tensor_name": "blk.14.attn_k.weight",
+      "en_kurtosis": 283.0746,
+      "ro_kurtosis": 366.8147,
+      "delta_kl_en": 0.050965,
+      "delta_kl_ro": 0.066038,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 14,
+      "tensor_name": "blk.14.attn_output.weight",
+      "en_kurtosis": 31.2254,
+      "ro_kurtosis": 37.9693,
+      "delta_kl_en": 0.005623,
+      "delta_kl_ro": 0.006837,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 14,
+      "tensor_name": "blk.14.attn_q.weight",
+      "en_kurtosis": 283.0746,
+      "ro_kurtosis": 366.8147,
+      "delta_kl_en": 0.050965,
+      "delta_kl_ro": 0.066038,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 14,
+      "tensor_name": "blk.14.attn_v.weight",
+      "en_kurtosis": 283.0746,
+      "ro_kurtosis": 366.8147,
+      "delta_kl_en": 0.050965,
+      "delta_kl_ro": 0.066038,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 14,
+      "tensor_name": "blk.14.ffn_down.weight",
+      "en_kurtosis": 21.5933,
+      "ro_kurtosis": 24.1211,
+      "delta_kl_en": 0.003892,
+      "delta_kl_ro": 0.004347,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 14,
+      "tensor_name": "blk.14.ffn_gate.weight",
+      "en_kurtosis": 250.9697,
+      "ro_kurtosis": 271.6824,
+      "delta_kl_en": 0.045182,
+      "delta_kl_ro": 0.048911,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 14,
+      "tensor_name": "blk.14.ffn_up.weight",
+      "en_kurtosis": 250.9697,
+      "ro_kurtosis": 271.6824,
+      "delta_kl_en": 0.045182,
+      "delta_kl_ro": 0.048911,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 15,
+      "tensor_name": "blk.15.attn_k.weight",
+      "en_kurtosis": 282.351,
+      "ro_kurtosis": 362.2021,
+      "delta_kl_en": 0.050835,
+      "delta_kl_ro": 0.065208,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 15,
+      "tensor_name": "blk.15.attn_output.weight",
+      "en_kurtosis": 102.5148,
+      "ro_kurtosis": 55.6741,
+      "delta_kl_en": 0.018456,
+      "delta_kl_ro": 0.010024,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 15,
+      "tensor_name": "blk.15.attn_q.weight",
+      "en_kurtosis": 282.351,
+      "ro_kurtosis": 362.2021,
+      "delta_kl_en": 0.050835,
+      "delta_kl_ro": 0.065208,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 15,
+      "tensor_name": "blk.15.attn_v.weight",
+      "en_kurtosis": 282.351,
+      "ro_kurtosis": 362.2021,
+      "delta_kl_en": 0.050835,
+      "delta_kl_ro": 0.065208,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 15,
+      "tensor_name": "blk.15.ffn_down.weight",
+      "en_kurtosis": 55.4529,
+      "ro_kurtosis": 30.9557,
+      "delta_kl_en": 0.009986,
+      "delta_kl_ro": 0.005576,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 15,
+      "tensor_name": "blk.15.ffn_gate.weight",
+      "en_kurtosis": 232.7232,
+      "ro_kurtosis": 249.3014,
+      "delta_kl_en": 0.041897,
+      "delta_kl_ro": 0.044881,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 15,
+      "tensor_name": "blk.15.ffn_up.weight",
+      "en_kurtosis": 232.7232,
+      "ro_kurtosis": 249.3014,
+      "delta_kl_en": 0.041897,
+      "delta_kl_ro": 0.044881,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 16,
+      "tensor_name": "blk.16.attn_k.weight",
+      "en_kurtosis": 240.4164,
+      "ro_kurtosis": 304.2453,
+      "delta_kl_en": 0.043286,
+      "delta_kl_ro": 0.054774,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 16,
+      "tensor_name": "blk.16.attn_output.weight",
+      "en_kurtosis": 19.9696,
+      "ro_kurtosis": 19.4958,
+      "delta_kl_en": 0.003597,
+      "delta_kl_ro": 0.003511,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 16,
+      "tensor_name": "blk.16.attn_q.weight",
+      "en_kurtosis": 240.4164,
+      "ro_kurtosis": 304.2453,
+      "delta_kl_en": 0.043286,
+      "delta_kl_ro": 0.054774,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 16,
+      "tensor_name": "blk.16.attn_v.weight",
+      "en_kurtosis": 240.4164,
+      "ro_kurtosis": 304.2453,
+      "delta_kl_en": 0.043286,
+      "delta_kl_ro": 0.054774,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 16,
+      "tensor_name": "blk.16.ffn_down.weight",
+      "en_kurtosis": 18.271,
+      "ro_kurtosis": 116.5227,
+      "delta_kl_en": 0.003293,
+      "delta_kl_ro": 0.020978,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 16,
+      "tensor_name": "blk.16.ffn_gate.weight",
+      "en_kurtosis": 244.8272,
+      "ro_kurtosis": 276.0632,
+      "delta_kl_en": 0.044076,
+      "delta_kl_ro": 0.049698,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 16,
+      "tensor_name": "blk.16.ffn_up.weight",
+      "en_kurtosis": 244.8272,
+      "ro_kurtosis": 276.0632,
+      "delta_kl_en": 0.044076,
+      "delta_kl_ro": 0.049698,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 17,
+      "tensor_name": "blk.17.attn_k.weight",
+      "en_kurtosis": 313.0486,
+      "ro_kurtosis": 356.0734,
+      "delta_kl_en": 0.056366,
+      "delta_kl_ro": 0.064111,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 17,
+      "tensor_name": "blk.17.attn_output.weight",
+      "en_kurtosis": 37.4372,
+      "ro_kurtosis": 20.986,
+      "delta_kl_en": 0.006741,
+      "delta_kl_ro": 0.00378,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 17,
+      "tensor_name": "blk.17.attn_q.weight",
+      "en_kurtosis": 313.0486,
+      "ro_kurtosis": 356.0734,
+      "delta_kl_en": 0.056366,
+      "delta_kl_ro": 0.064111,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 17,
+      "tensor_name": "blk.17.attn_v.weight",
+      "en_kurtosis": 313.0486,
+      "ro_kurtosis": 356.0734,
+      "delta_kl_en": 0.056366,
+      "delta_kl_ro": 0.064111,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 17,
+      "tensor_name": "blk.17.ffn_down.weight",
+      "en_kurtosis": 29.1458,
+      "ro_kurtosis": 27.1199,
+      "delta_kl_en": 0.00525,
+      "delta_kl_ro": 0.004885,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 17,
+      "tensor_name": "blk.17.ffn_gate.weight",
+      "en_kurtosis": 225.4277,
+      "ro_kurtosis": 248.6359,
+      "delta_kl_en": 0.040583,
+      "delta_kl_ro": 0.04476,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 17,
+      "tensor_name": "blk.17.ffn_up.weight",
+      "en_kurtosis": 225.4277,
+      "ro_kurtosis": 248.6359,
+      "delta_kl_en": 0.040583,
+      "delta_kl_ro": 0.04476,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 18,
+      "tensor_name": "blk.18.attn_k.weight",
+      "en_kurtosis": 273.7543,
+      "ro_kurtosis": 330.3307,
+      "delta_kl_en": 0.049288,
+      "delta_kl_ro": 0.059471,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 18,
+      "tensor_name": "blk.18.attn_output.weight",
+      "en_kurtosis": 40.406,
+      "ro_kurtosis": 7.0849,
+      "delta_kl_en": 0.007276,
+      "delta_kl_ro": 0.001278,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 18,
+      "tensor_name": "blk.18.attn_q.weight",
+      "en_kurtosis": 273.7543,
+      "ro_kurtosis": 330.3307,
+      "delta_kl_en": 0.049288,
+      "delta_kl_ro": 0.059471,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 18,
+      "tensor_name": "blk.18.attn_v.weight",
+      "en_kurtosis": 273.7543,
+      "ro_kurtosis": 330.3307,
+      "delta_kl_en": 0.049288,
+      "delta_kl_ro": 0.059471,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 18,
+      "tensor_name": "blk.18.ffn_down.weight",
+      "en_kurtosis": 36.7044,
+      "ro_kurtosis": 29.6785,
+      "delta_kl_en": 0.00661,
+      "delta_kl_ro": 0.005345,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 18,
+      "tensor_name": "blk.18.ffn_gate.weight",
+      "en_kurtosis": 194.8346,
+      "ro_kurtosis": 210.5091,
+      "delta_kl_en": 0.035077,
+      "delta_kl_ro": 0.037898,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 18,
+      "tensor_name": "blk.18.ffn_up.weight",
+      "en_kurtosis": 194.8346,
+      "ro_kurtosis": 210.5091,
+      "delta_kl_en": 0.035077,
+      "delta_kl_ro": 0.037898,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 19,
+      "tensor_name": "blk.19.attn_k.weight",
+      "en_kurtosis": 213.8816,
+      "ro_kurtosis": 244.7727,
+      "delta_kl_en": 0.038513,
+      "delta_kl_ro": 0.044072,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 19,
+      "tensor_name": "blk.19.attn_output.weight",
+      "en_kurtosis": 82.3977,
+      "ro_kurtosis": 44.2426,
+      "delta_kl_en": 0.014836,
+      "delta_kl_ro": 0.007968,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 19,
+      "tensor_name": "blk.19.attn_q.weight",
+      "en_kurtosis": 213.8816,
+      "ro_kurtosis": 244.7727,
+      "delta_kl_en": 0.038513,
+      "delta_kl_ro": 0.044072,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 19,
+      "tensor_name": "blk.19.attn_v.weight",
+      "en_kurtosis": 213.8816,
+      "ro_kurtosis": 244.7727,
+      "delta_kl_en": 0.038513,
+      "delta_kl_ro": 0.044072,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 19,
+      "tensor_name": "blk.19.ffn_down.weight",
+      "en_kurtosis": 40.0304,
+      "ro_kurtosis": 57.8812,
+      "delta_kl_en": 0.007209,
+      "delta_kl_ro": 0.010421,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 19,
+      "tensor_name": "blk.19.ffn_gate.weight",
+      "en_kurtosis": 167.8481,
+      "ro_kurtosis": 167.7597,
+      "delta_kl_en": 0.030219,
+      "delta_kl_ro": 0.030202,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 19,
+      "tensor_name": "blk.19.ffn_up.weight",
+      "en_kurtosis": 167.8481,
+      "ro_kurtosis": 167.7597,
+      "delta_kl_en": 0.030219,
+      "delta_kl_ro": 0.030202,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 20,
+      "tensor_name": "blk.20.attn_k.weight",
+      "en_kurtosis": 207.4379,
+      "ro_kurtosis": 247.7046,
+      "delta_kl_en": 0.037358,
+      "delta_kl_ro": 0.044605,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 20,
+      "tensor_name": "blk.20.attn_output.weight",
+      "en_kurtosis": 34.2163,
+      "ro_kurtosis": 44.5468,
+      "delta_kl_en": 0.006162,
+      "delta_kl_ro": 0.008022,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 20,
+      "tensor_name": "blk.20.attn_q.weight",
+      "en_kurtosis": 207.4379,
+      "ro_kurtosis": 247.7046,
+      "delta_kl_en": 0.037358,
+      "delta_kl_ro": 0.044605,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 20,
+      "tensor_name": "blk.20.attn_v.weight",
+      "en_kurtosis": 207.4379,
+      "ro_kurtosis": 247.7046,
+      "delta_kl_en": 0.037358,
+      "delta_kl_ro": 0.044605,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 20,
+      "tensor_name": "blk.20.ffn_down.weight",
+      "en_kurtosis": 561.6849,
+      "ro_kurtosis": 30.5015,
+      "delta_kl_en": 0.101107,
+      "delta_kl_ro": 0.005493,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 20,
+      "tensor_name": "blk.20.ffn_gate.weight",
+      "en_kurtosis": 180.4514,
+      "ro_kurtosis": 196.0297,
+      "delta_kl_en": 0.032487,
+      "delta_kl_ro": 0.035291,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 20,
+      "tensor_name": "blk.20.ffn_up.weight",
+      "en_kurtosis": 180.4514,
+      "ro_kurtosis": 196.0297,
+      "delta_kl_en": 0.032487,
+      "delta_kl_ro": 0.035291,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 21,
+      "tensor_name": "blk.21.attn_k.weight",
+      "en_kurtosis": 160.384,
+      "ro_kurtosis": 196.1428,
+      "delta_kl_en": 0.028885,
+      "delta_kl_ro": 0.03532,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 21,
+      "tensor_name": "blk.21.attn_output.weight",
+      "en_kurtosis": 26.3346,
+      "ro_kurtosis": 20.8801,
+      "delta_kl_en": 0.004744,
+      "delta_kl_ro": 0.003762,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 21,
+      "tensor_name": "blk.21.attn_q.weight",
+      "en_kurtosis": 160.384,
+      "ro_kurtosis": 196.1428,
+      "delta_kl_en": 0.028885,
+      "delta_kl_ro": 0.03532,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 21,
+      "tensor_name": "blk.21.attn_v.weight",
+      "en_kurtosis": 160.384,
+      "ro_kurtosis": 196.1428,
+      "delta_kl_en": 0.028885,
+      "delta_kl_ro": 0.03532,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 21,
+      "tensor_name": "blk.21.ffn_down.weight",
+      "en_kurtosis": 82.4944,
+      "ro_kurtosis": 39.1788,
+      "delta_kl_en": 0.014853,
+      "delta_kl_ro": 0.007055,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 21,
+      "tensor_name": "blk.21.ffn_gate.weight",
+      "en_kurtosis": 174.4642,
+      "ro_kurtosis": 201.8415,
+      "delta_kl_en": 0.03141,
+      "delta_kl_ro": 0.036337,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 21,
+      "tensor_name": "blk.21.ffn_up.weight",
+      "en_kurtosis": 174.4642,
+      "ro_kurtosis": 201.8415,
+      "delta_kl_en": 0.03141,
+      "delta_kl_ro": 0.036337,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 22,
+      "tensor_name": "blk.22.attn_k.weight",
+      "en_kurtosis": 176.3041,
+      "ro_kurtosis": 211.098,
+      "delta_kl_en": 0.031752,
+      "delta_kl_ro": 0.038014,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 22,
+      "tensor_name": "blk.22.attn_output.weight",
+      "en_kurtosis": 35.9023,
+      "ro_kurtosis": 17.2876,
+      "delta_kl_en": 0.006465,
+      "delta_kl_ro": 0.003115,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 22,
+      "tensor_name": "blk.22.attn_q.weight",
+      "en_kurtosis": 176.3041,
+      "ro_kurtosis": 211.098,
+      "delta_kl_en": 0.031752,
+      "delta_kl_ro": 0.038014,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 22,
+      "tensor_name": "blk.22.attn_v.weight",
+      "en_kurtosis": 176.3041,
+      "ro_kurtosis": 211.098,
+      "delta_kl_en": 0.031752,
+      "delta_kl_ro": 0.038014,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 22,
+      "tensor_name": "blk.22.ffn_down.weight",
+      "en_kurtosis": 7.4673,
+      "ro_kurtosis": 177.208,
+      "delta_kl_en": 0.001348,
+      "delta_kl_ro": 0.031901,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 22,
+      "tensor_name": "blk.22.ffn_gate.weight",
+      "en_kurtosis": 163.5583,
+      "ro_kurtosis": 185.1816,
+      "delta_kl_en": 0.029447,
+      "delta_kl_ro": 0.033339,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 22,
+      "tensor_name": "blk.22.ffn_up.weight",
+      "en_kurtosis": 163.5583,
+      "ro_kurtosis": 185.1816,
+      "delta_kl_en": 0.029447,
+      "delta_kl_ro": 0.033339,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 23,
+      "tensor_name": "blk.23.attn_k.weight",
+      "en_kurtosis": 196.2097,
+      "ro_kurtosis": 247.9527,
+      "delta_kl_en": 0.035334,
+      "delta_kl_ro": 0.044647,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 23,
+      "tensor_name": "blk.23.attn_output.weight",
+      "en_kurtosis": 44.403,
+      "ro_kurtosis": 23.3,
+      "delta_kl_en": 0.007997,
+      "delta_kl_ro": 0.004198,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 23,
+      "tensor_name": "blk.23.attn_q.weight",
+      "en_kurtosis": 196.2097,
+      "ro_kurtosis": 247.9527,
+      "delta_kl_en": 0.035334,
+      "delta_kl_ro": 0.044647,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 23,
+      "tensor_name": "blk.23.attn_v.weight",
+      "en_kurtosis": 196.2097,
+      "ro_kurtosis": 247.9527,
+      "delta_kl_en": 0.035334,
+      "delta_kl_ro": 0.044647,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 23,
+      "tensor_name": "blk.23.ffn_down.weight",
+      "en_kurtosis": 36.3033,
+      "ro_kurtosis": 34.4238,
+      "delta_kl_en": 0.006539,
+      "delta_kl_ro": 0.0062,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 23,
+      "tensor_name": "blk.23.ffn_gate.weight",
+      "en_kurtosis": 141.5442,
+      "ro_kurtosis": 157.7929,
+      "delta_kl_en": 0.025485,
+      "delta_kl_ro": 0.028409,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 23,
+      "tensor_name": "blk.23.ffn_up.weight",
+      "en_kurtosis": 141.5442,
+      "ro_kurtosis": 157.7929,
+      "delta_kl_en": 0.025485,
+      "delta_kl_ro": 0.028409,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 24,
+      "tensor_name": "blk.24.attn_k.weight",
+      "en_kurtosis": 179.8732,
+      "ro_kurtosis": 236.8497,
+      "delta_kl_en": 0.032392,
+      "delta_kl_ro": 0.042647,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 24,
+      "tensor_name": "blk.24.attn_output.weight",
+      "en_kurtosis": 40.3412,
+      "ro_kurtosis": 24.0273,
+      "delta_kl_en": 0.007265,
+      "delta_kl_ro": 0.004328,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 24,
+      "tensor_name": "blk.24.attn_q.weight",
+      "en_kurtosis": 179.8732,
+      "ro_kurtosis": 236.8497,
+      "delta_kl_en": 0.032392,
+      "delta_kl_ro": 0.042647,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 24,
+      "tensor_name": "blk.24.attn_v.weight",
+      "en_kurtosis": 179.8732,
+      "ro_kurtosis": 236.8497,
+      "delta_kl_en": 0.032392,
+      "delta_kl_ro": 0.042647,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 24,
+      "tensor_name": "blk.24.ffn_down.weight",
+      "en_kurtosis": 342.9853,
+      "ro_kurtosis": 90.2565,
+      "delta_kl_en": 0.061743,
+      "delta_kl_ro": 0.01625,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 24,
+      "tensor_name": "blk.24.ffn_gate.weight",
+      "en_kurtosis": 150.8028,
+      "ro_kurtosis": 157.4607,
+      "delta_kl_en": 0.027152,
+      "delta_kl_ro": 0.02835,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 24,
+      "tensor_name": "blk.24.ffn_up.weight",
+      "en_kurtosis": 150.8028,
+      "ro_kurtosis": 157.4607,
+      "delta_kl_en": 0.027152,
+      "delta_kl_ro": 0.02835,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 25,
+      "tensor_name": "blk.25.attn_k.weight",
+      "en_kurtosis": 173.3757,
+      "ro_kurtosis": 268.3344,
+      "delta_kl_en": 0.03123,
+      "delta_kl_ro": 0.048322,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 25,
+      "tensor_name": "blk.25.attn_output.weight",
+      "en_kurtosis": 76.062,
+      "ro_kurtosis": 53.5166,
+      "delta_kl_en": 0.013694,
+      "delta_kl_ro": 0.009636,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 25,
+      "tensor_name": "blk.25.attn_q.weight",
+      "en_kurtosis": 173.3757,
+      "ro_kurtosis": 268.3344,
+      "delta_kl_en": 0.03123,
+      "delta_kl_ro": 0.048322,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 25,
+      "tensor_name": "blk.25.attn_v.weight",
+      "en_kurtosis": 173.3757,
+      "ro_kurtosis": 268.3344,
+      "delta_kl_en": 0.03123,
+      "delta_kl_ro": 0.048322,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 25,
+      "tensor_name": "blk.25.ffn_down.weight",
+      "en_kurtosis": 76.1642,
+      "ro_kurtosis": 28.5201,
+      "delta_kl_en": 0.013716,
+      "delta_kl_ro": 0.005139,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 25,
+      "tensor_name": "blk.25.ffn_gate.weight",
+      "en_kurtosis": 161.0403,
+      "ro_kurtosis": 154.8634,
+      "delta_kl_en": 0.028995,
+      "delta_kl_ro": 0.027883,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 25,
+      "tensor_name": "blk.25.ffn_up.weight",
+      "en_kurtosis": 161.0403,
+      "ro_kurtosis": 154.8634,
+      "delta_kl_en": 0.028995,
+      "delta_kl_ro": 0.027883,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 26,
+      "tensor_name": "blk.26.attn_k.weight",
+      "en_kurtosis": 143.194,
+      "ro_kurtosis": 225.1761,
+      "delta_kl_en": 0.02579,
+      "delta_kl_ro": 0.040546,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 26,
+      "tensor_name": "blk.26.attn_output.weight",
+      "en_kurtosis": 22.2501,
+      "ro_kurtosis": 9.8063,
+      "delta_kl_en": 0.004009,
+      "delta_kl_ro": 0.001768,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 26,
+      "tensor_name": "blk.26.attn_q.weight",
+      "en_kurtosis": 143.194,
+      "ro_kurtosis": 225.1761,
+      "delta_kl_en": 0.02579,
+      "delta_kl_ro": 0.040546,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 26,
+      "tensor_name": "blk.26.attn_v.weight",
+      "en_kurtosis": 143.194,
+      "ro_kurtosis": 225.1761,
+      "delta_kl_en": 0.02579,
+      "delta_kl_ro": 0.040546,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 26,
+      "tensor_name": "blk.26.ffn_down.weight",
+      "en_kurtosis": 15.6426,
+      "ro_kurtosis": 329.0736,
+      "delta_kl_en": 0.002825,
+      "delta_kl_ro": 0.05924,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 26,
+      "tensor_name": "blk.26.ffn_gate.weight",
+      "en_kurtosis": 174.184,
+      "ro_kurtosis": 158.4965,
+      "delta_kl_en": 0.031362,
+      "delta_kl_ro": 0.028537,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 26,
+      "tensor_name": "blk.26.ffn_up.weight",
+      "en_kurtosis": 174.184,
+      "ro_kurtosis": 158.4965,
+      "delta_kl_en": 0.031362,
+      "delta_kl_ro": 0.028537,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 27,
+      "tensor_name": "blk.27.attn_k.weight",
+      "en_kurtosis": 119.1249,
+      "ro_kurtosis": 166.9733,
+      "delta_kl_en": 0.021467,
+      "delta_kl_ro": 0.030079,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 27,
+      "tensor_name": "blk.27.attn_output.weight",
+      "en_kurtosis": 10.4986,
+      "ro_kurtosis": 7.2723,
+      "delta_kl_en": 0.001896,
+      "delta_kl_ro": 0.001316,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 27,
+      "tensor_name": "blk.27.attn_q.weight",
+      "en_kurtosis": 119.1249,
+      "ro_kurtosis": 166.9733,
+      "delta_kl_en": 0.021467,
+      "delta_kl_ro": 0.030079,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 27,
+      "tensor_name": "blk.27.attn_v.weight",
+      "en_kurtosis": 119.1249,
+      "ro_kurtosis": 166.9733,
+      "delta_kl_en": 0.021467,
+      "delta_kl_ro": 0.030079,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 27,
+      "tensor_name": "blk.27.ffn_down.weight",
+      "en_kurtosis": 367.4057,
+      "ro_kurtosis": 469.0603,
+      "delta_kl_en": 0.066145,
+      "delta_kl_ro": 0.08444,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 27,
+      "tensor_name": "blk.27.ffn_gate.weight",
+      "en_kurtosis": 195.6936,
+      "ro_kurtosis": 104.6724,
+      "delta_kl_en": 0.035236,
+      "delta_kl_ro": 0.018851,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 27,
+      "tensor_name": "blk.27.ffn_up.weight",
+      "en_kurtosis": 195.6936,
+      "ro_kurtosis": 104.6724,
+      "delta_kl_en": 0.035236,
+      "delta_kl_ro": 0.018851,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 28,
+      "tensor_name": "blk.28.attn_k.weight",
+      "en_kurtosis": 120.4105,
+      "ro_kurtosis": 169.1404,
+      "delta_kl_en": 0.021694,
+      "delta_kl_ro": 0.030465,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 28,
+      "tensor_name": "blk.28.attn_output.weight",
+      "en_kurtosis": 35.8056,
+      "ro_kurtosis": 26.65,
+      "delta_kl_en": 0.00645,
+      "delta_kl_ro": 0.004801,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 28,
+      "tensor_name": "blk.28.attn_q.weight",
+      "en_kurtosis": 120.4105,
+      "ro_kurtosis": 169.1404,
+      "delta_kl_en": 0.021694,
+      "delta_kl_ro": 0.030465,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 28,
+      "tensor_name": "blk.28.attn_v.weight",
+      "en_kurtosis": 120.4105,
+      "ro_kurtosis": 169.1404,
+      "delta_kl_en": 0.021694,
+      "delta_kl_ro": 0.030465,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 28,
+      "tensor_name": "blk.28.ffn_down.weight",
+      "en_kurtosis": 25.8749,
+      "ro_kurtosis": 5988.9619,
+      "delta_kl_en": 0.004673,
+      "delta_kl_ro": 1.07803,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 28,
+      "tensor_name": "blk.28.ffn_gate.weight",
+      "en_kurtosis": 212.3881,
+      "ro_kurtosis": 95.6489,
+      "delta_kl_en": 0.038242,
+      "delta_kl_ro": 0.017228,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 28,
+      "tensor_name": "blk.28.ffn_up.weight",
+      "en_kurtosis": 212.3881,
+      "ro_kurtosis": 95.6489,
+      "delta_kl_en": 0.038242,
+      "delta_kl_ro": 0.017228,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 29,
+      "tensor_name": "blk.29.attn_k.weight",
+      "en_kurtosis": 123.4582,
+      "ro_kurtosis": 127.7226,
+      "delta_kl_en": 0.022245,
+      "delta_kl_ro": 0.023013,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 29,
+      "tensor_name": "blk.29.attn_output.weight",
+      "en_kurtosis": 61.5616,
+      "ro_kurtosis": 10.2898,
+      "delta_kl_en": 0.011085,
+      "delta_kl_ro": 0.001855,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 29,
+      "tensor_name": "blk.29.attn_q.weight",
+      "en_kurtosis": 123.4582,
+      "ro_kurtosis": 127.7226,
+      "delta_kl_en": 0.022245,
+      "delta_kl_ro": 0.023013,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 29,
+      "tensor_name": "blk.29.attn_v.weight",
+      "en_kurtosis": 123.4582,
+      "ro_kurtosis": 127.7226,
+      "delta_kl_en": 0.022245,
+      "delta_kl_ro": 0.023013,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 29,
+      "tensor_name": "blk.29.ffn_down.weight",
+      "en_kurtosis": 37.0806,
+      "ro_kurtosis": 184.503,
+      "delta_kl_en": 0.006694,
+      "delta_kl_ro": 0.03323,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 29,
+      "tensor_name": "blk.29.ffn_gate.weight",
+      "en_kurtosis": 251.3464,
+      "ro_kurtosis": 59.9414,
+      "delta_kl_en": 0.045257,
+      "delta_kl_ro": 0.010804,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 29,
+      "tensor_name": "blk.29.ffn_up.weight",
+      "en_kurtosis": 251.3464,
+      "ro_kurtosis": 59.9414,
+      "delta_kl_en": 0.045257,
+      "delta_kl_ro": 0.010804,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 30,
+      "tensor_name": "blk.30.attn_k.weight",
+      "en_kurtosis": 133.8232,
+      "ro_kurtosis": 161.0606,
+      "delta_kl_en": 0.024115,
+      "delta_kl_ro": 0.029019,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 30,
+      "tensor_name": "blk.30.attn_output.weight",
+      "en_kurtosis": 20.7919,
+      "ro_kurtosis": 7.4502,
+      "delta_kl_en": 0.003747,
+      "delta_kl_ro": 0.001345,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 30,
+      "tensor_name": "blk.30.attn_q.weight",
+      "en_kurtosis": 133.8232,
+      "ro_kurtosis": 161.0606,
+      "delta_kl_en": 0.024115,
+      "delta_kl_ro": 0.029019,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 30,
+      "tensor_name": "blk.30.attn_v.weight",
+      "en_kurtosis": 133.8232,
+      "ro_kurtosis": 161.0606,
+      "delta_kl_en": 0.024115,
+      "delta_kl_ro": 0.029019,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 30,
+      "tensor_name": "blk.30.ffn_down.weight",
+      "en_kurtosis": 197.1057,
+      "ro_kurtosis": 475.7054,
+      "delta_kl_en": 0.035824,
+      "delta_kl_ro": 0.085892,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 30,
+      "tensor_name": "blk.30.ffn_gate.weight",
+      "en_kurtosis": 306.4555,
+      "ro_kurtosis": 98.792,
+      "delta_kl_en": 0.055182,
+      "delta_kl_ro": 0.017801,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 30,
+      "tensor_name": "blk.30.ffn_up.weight",
+      "en_kurtosis": 306.4555,
+      "ro_kurtosis": 98.792,
+      "delta_kl_en": 0.055182,
+      "delta_kl_ro": 0.017801,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 31,
+      "tensor_name": "blk.31.attn_k.weight",
+      "en_kurtosis": 127.7816,
+      "ro_kurtosis": 205.5705,
+      "delta_kl_en": 0.023028,
+      "delta_kl_ro": 0.037034,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 31,
+      "tensor_name": "blk.31.attn_output.weight",
+      "en_kurtosis": 200.1614,
+      "ro_kurtosis": 124.2717,
+      "delta_kl_en": 0.03604,
+      "delta_kl_ro": 0.022381,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 31,
+      "tensor_name": "blk.31.attn_q.weight",
+      "en_kurtosis": 127.7816,
+      "ro_kurtosis": 205.5705,
+      "delta_kl_en": 0.023028,
+      "delta_kl_ro": 0.037034,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 31,
+      "tensor_name": "blk.31.attn_v.weight",
+      "en_kurtosis": 127.7816,
+      "ro_kurtosis": 205.5705,
+      "delta_kl_en": 0.023028,
+      "delta_kl_ro": 0.037034,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 31,
+      "tensor_name": "blk.31.ffn_down.weight",
+      "en_kurtosis": 34.938,
+      "ro_kurtosis": 8294.3018,
+      "delta_kl_en": 0.006351,
+      "delta_kl_ro": 1.493145,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 31,
+      "tensor_name": "blk.31.ffn_gate.weight",
+      "en_kurtosis": 202.7755,
+      "ro_kurtosis": 60.5917,
+      "delta_kl_en": 0.036522,
+      "delta_kl_ro": 0.010929,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 31,
+      "tensor_name": "blk.31.ffn_up.weight",
+      "en_kurtosis": 202.7755,
+      "ro_kurtosis": 60.5917,
+      "delta_kl_en": 0.036522,
+      "delta_kl_ro": 0.010929,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 32,
+      "tensor_name": "blk.32.attn_k.weight",
+      "en_kurtosis": 121.4612,
+      "ro_kurtosis": 176.8853,
+      "delta_kl_en": 0.021898,
+      "delta_kl_ro": 0.031879,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 32,
+      "tensor_name": "blk.32.attn_output.weight",
+      "en_kurtosis": 213.0209,
+      "ro_kurtosis": 147.3322,
+      "delta_kl_en": 0.038352,
+      "delta_kl_ro": 0.026529,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 32,
+      "tensor_name": "blk.32.attn_q.weight",
+      "en_kurtosis": 121.4612,
+      "ro_kurtosis": 176.8853,
+      "delta_kl_en": 0.021898,
+      "delta_kl_ro": 0.031879,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 32,
+      "tensor_name": "blk.32.attn_v.weight",
+      "en_kurtosis": 121.4612,
+      "ro_kurtosis": 176.8853,
+      "delta_kl_en": 0.021898,
+      "delta_kl_ro": 0.031879,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 32,
+      "tensor_name": "blk.32.ffn_down.weight",
+      "en_kurtosis": 3328.9924,
+      "ro_kurtosis": 1015.4254,
+      "delta_kl_en": 0.59929,
+      "delta_kl_ro": 0.182924,
+      "protected": true,
+      "assigned_type": "q6_k"
+    },
+    {
+      "layer_idx": 32,
+      "tensor_name": "blk.32.ffn_gate.weight",
+      "en_kurtosis": 226.4848,
+      "ro_kurtosis": 6.3885,
+      "delta_kl_en": 0.040791,
+      "delta_kl_ro": 0.001178,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 32,
+      "tensor_name": "blk.32.ffn_up.weight",
+      "en_kurtosis": 226.4848,
+      "ro_kurtosis": 6.3885,
+      "delta_kl_en": 0.040791,
+      "delta_kl_ro": 0.001178,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 33,
+      "tensor_name": "blk.33.attn_k.weight",
+      "en_kurtosis": 115.384,
+      "ro_kurtosis": 160.0094,
+      "delta_kl_en": 0.020806,
+      "delta_kl_ro": 0.028844,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 33,
+      "tensor_name": "blk.33.attn_output.weight",
+      "en_kurtosis": 89.323,
+      "ro_kurtosis": 49.0501,
+      "delta_kl_en": 0.016087,
+      "delta_kl_ro": 0.008842,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 33,
+      "tensor_name": "blk.33.attn_q.weight",
+      "en_kurtosis": 115.384,
+      "ro_kurtosis": 160.0094,
+      "delta_kl_en": 0.020806,
+      "delta_kl_ro": 0.028844,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 33,
+      "tensor_name": "blk.33.attn_v.weight",
+      "en_kurtosis": 115.384,
+      "ro_kurtosis": 160.0094,
+      "delta_kl_en": 0.020806,
+      "delta_kl_ro": 0.028844,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 33,
+      "tensor_name": "blk.33.ffn_down.weight",
+      "en_kurtosis": 3457.8704,
+      "ro_kurtosis": 82.3622,
+      "delta_kl_en": 0.622529,
+      "delta_kl_ro": 0.015065,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 33,
+      "tensor_name": "blk.33.ffn_gate.weight",
+      "en_kurtosis": 246.4579,
+      "ro_kurtosis": 6.7089,
+      "delta_kl_en": 0.044385,
+      "delta_kl_ro": 0.001234,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 33,
+      "tensor_name": "blk.33.ffn_up.weight",
+      "en_kurtosis": 246.4579,
+      "ro_kurtosis": 6.7089,
+      "delta_kl_en": 0.044385,
+      "delta_kl_ro": 0.001234,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 34,
+      "tensor_name": "blk.34.attn_k.weight",
+      "en_kurtosis": 351.6828,
+      "ro_kurtosis": 47.8486,
+      "delta_kl_en": 0.063332,
+      "delta_kl_ro": 0.008646,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 34,
+      "tensor_name": "blk.34.attn_output.weight",
+      "en_kurtosis": 184.8852,
+      "ro_kurtosis": 49.3713,
+      "delta_kl_en": 0.033294,
+      "delta_kl_ro": 0.008907,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 34,
+      "tensor_name": "blk.34.attn_q.weight",
+      "en_kurtosis": 351.6828,
+      "ro_kurtosis": 47.8486,
+      "delta_kl_en": 0.063332,
+      "delta_kl_ro": 0.008646,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 34,
+      "tensor_name": "blk.34.attn_v.weight",
+      "en_kurtosis": 351.6828,
+      "ro_kurtosis": 47.8486,
+      "delta_kl_en": 0.063332,
+      "delta_kl_ro": 0.008646,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 34,
+      "tensor_name": "blk.34.ffn_down.weight",
+      "en_kurtosis": 2757.3706,
+      "ro_kurtosis": 240.4217,
+      "delta_kl_en": 0.496444,
+      "delta_kl_ro": 0.043557,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 34,
+      "tensor_name": "blk.34.ffn_gate.weight",
+      "en_kurtosis": 345.5885,
+      "ro_kurtosis": 12.5644,
+      "delta_kl_en": 0.062233,
+      "delta_kl_ro": 0.002295,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 34,
+      "tensor_name": "blk.34.ffn_up.weight",
+      "en_kurtosis": 345.5885,
+      "ro_kurtosis": 12.5644,
+      "delta_kl_en": 0.062233,
+      "delta_kl_ro": 0.002295,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 35,
+      "tensor_name": "blk.35.attn_k.weight",
+      "en_kurtosis": 112.8557,
+      "ro_kurtosis": 16.9984,
+      "delta_kl_en": 0.020339,
+      "delta_kl_ro": 0.003093,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 35,
+      "tensor_name": "blk.35.attn_output.weight",
+      "en_kurtosis": 155.2778,
+      "ro_kurtosis": 66.4373,
+      "delta_kl_en": 0.027965,
+      "delta_kl_ro": 0.011974,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 35,
+      "tensor_name": "blk.35.attn_q.weight",
+      "en_kurtosis": 112.8557,
+      "ro_kurtosis": 16.9984,
+      "delta_kl_en": 0.020339,
+      "delta_kl_ro": 0.003093,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 35,
+      "tensor_name": "blk.35.attn_v.weight",
+      "en_kurtosis": 112.8557,
+      "ro_kurtosis": 16.9984,
+      "delta_kl_en": 0.020339,
+      "delta_kl_ro": 0.003093,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 35,
+      "tensor_name": "blk.35.ffn_down.weight",
+      "en_kurtosis": 1495.4982,
+      "ro_kurtosis": 376.3548,
+      "delta_kl_en": 0.269752,
+      "delta_kl_ro": 0.068778,
+      "protected": true,
+      "assigned_type": "q5_k"
+    },
+    {
+      "layer_idx": 35,
+      "tensor_name": "blk.35.ffn_gate.weight",
+      "en_kurtosis": 476.9992,
+      "ro_kurtosis": 37.729,
+      "delta_kl_en": 0.085911,
+      "delta_kl_ro": 0.006846,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    },
+    {
+      "layer_idx": 35,
+      "tensor_name": "blk.35.ffn_up.weight",
+      "en_kurtosis": 476.9992,
+      "ro_kurtosis": 37.729,
+      "delta_kl_en": 0.085911,
+      "delta_kl_ro": 0.006846,
+      "protected": false,
+      "assigned_type": "iq3_xxs"
+    }
+  ]
+}
