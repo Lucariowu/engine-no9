@@ -1,0 +1,366 @@
+"""REST API routes implementing every endpoint in CONTRACTS.md verbatim."""
+
+from __future__ import annotations
+
+import logging
+import re
+from typing import Any
+
+import psutil
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
+
+from backend.fallbacks import load_benchmark_results, load_layer_sensitivity
+from backend.jobs import compile_job_manager
+from backend.runtime import count_romanian_words, list_models, runtime_manager
+from backend.schemas import (
+    ArenaRunRequest,
+    ArenaRunResponse,
+    BenchmarksResponse,
+    CompileRequest,
+    CompileStartResponse,
+    CompileStatusResponse,
+    EstQuantGB,
+    HFPreflightRequest,
+    HFPreflightResponse,
+    ModelsResponse,
+    RoTokenTax,
+    SensitivityResponse,
+    TokenizerLabRequest,
+    TokenizerLabResponse,
+    TokenizerResultEntry,
+)
+from backend.tools import MEDIA_TYPES, resolve_safe_output_path
+
+logger = logging.getLogger(__name__)
+
+# Decoupled dynamic imports — automatically switch to real forge/ modules once merged
+try:
+    from forge import hf_preflight as forge_hf_preflight  # type: ignore[import-not-found]
+except ImportError:
+    forge_hf_preflight = None
+
+try:
+    from forge import tokenizer_lab as forge_tokenizer_lab  # type: ignore[import-not-found]
+except ImportError:
+    forge_tokenizer_lab = None
+
+router = APIRouter(prefix="/api")
+
+_SUPPORTED_ARCH_HINTS = (
+    "qwen",
+    "llama",
+    "mistral",
+    "mixtral",
+    "gemma",
+    "phi",
+    "deepseek",
+    "falcon",
+    "internlm",
+    "command",
+    "smollm",
+    "rollama",
+    "mpt",
+    "bloom",
+)
+
+_SOVEREIGN_LICENSES = (
+    "apache-2.0",
+    "mit",
+    "bsd",
+    "cc-by",
+    "openrail",
+    "mpl",
+    "gpl",
+    "lgpl",
+    "qwen",
+)
+
+_RO_SAMPLE_DEFAULT = (
+    "Autoritățile din Chișinău au aprobat strategia națională pentru digitalizarea "
+    "serviciilor publice și protecția datelor cu caracter personal în Republica Moldova."
+)
+_EN_SAMPLE_DEFAULT = (
+    "The authorities in Chisinau approved the national strategy for the digitalization "
+    "of public services and personal data protection in the Republic of Moldova."
+)
+_DIACRITIC_RE = re.compile(r"[ăâîșțĂÂÎȘȚ]")
+
+
+def _estimate_tokens_for_family(text: str, ro_multiplier: float, diacritic_penalty: float) -> int:
+    """Lightweight deterministic token estimator when forge.tokenizer_lab isn't merged."""
+    words = count_romanian_words(text)
+    if words == 0:
+        return 0
+    diacritics = len(_DIACRITIC_RE.findall(text))
+    punctuation = len(re.findall(r"[.,;:!?()\[\]{}\"'—–-]", text))
+    est = words * ro_multiplier + diacritics * diacritic_penalty + punctuation * 0.5
+    return max(1, int(round(est)))
+
+
+def _compute_token_tax_summary(text_ro: str, text_en: str, family_mult: float, penalty: float) -> RoTokenTax:
+    ro_words = max(1, count_romanian_words(text_ro))
+    ro_tokens = _estimate_tokens_for_family(text_ro, family_mult, penalty)
+    en_tokens = max(1, _estimate_tokens_for_family(text_en, 1.22, 0.0))
+    fertility = round(ro_tokens / ro_words, 2)
+    inflation = round(((ro_tokens - en_tokens) / en_tokens) * 100.0, 1)
+    if fertility <= 1.45:
+        rating = "good"
+    elif fertility <= 1.9:
+        rating = "moderate"
+    else:
+        rating = "poor"
+    return RoTokenTax(
+        en_tokens=en_tokens,
+        ro_tokens=ro_tokens,
+        ro_words=ro_words,
+        fertility_ratio=fertility,
+        inflation_pct=inflation,
+        rating=rating,
+    )
+
+
+def _fallback_hf_preflight(req: HFPreflightRequest) -> HFPreflightResponse:
+    """Live lightweight huggingface_hub preflight with offline graceful degradation."""
+    repo_id = req.repo_id.strip()
+    architecture = "Unknown"
+    license_str = "unknown"
+    gated = False
+    params_b = 0.0
+    warning: str | None = None
+
+    try:
+        from huggingface_hub import HfApi
+
+        api = HfApi(token=req.hf_token or None)
+        info = api.model_info(repo_id, files_metadata=False)
+        gated = bool(getattr(info, "gated", False))
+
+        config = getattr(info, "config", None) or {}
+        if isinstance(config, dict):
+            archs = config.get("architectures") or []
+            if archs:
+                architecture = str(archs[0])
+            elif config.get("model_type"):
+                architecture = str(config["model_type"])
+
+        tags = list(getattr(info, "tags", None) or [])
+        card_data = getattr(info, "card_data", None)
+        if card_data is not None and getattr(card_data, "license", None):
+            license_str = str(card_data.license)
+        else:
+            for tag in tags:
+                if isinstance(tag, str) and tag.startswith("license:"):
+                    license_str = tag.split(":", 1)[1]
+                    break
+
+        safetensors = getattr(info, "safetensors", None)
+        total_params = getattr(safetensors, "total", None) if safetensors is not None else None
+        if isinstance(total_params, (int, float)) and total_params > 0:
+            params_b = round(float(total_params) / 1e9, 2)
+    except Exception as exc:  # noqa: BLE001 — handle offline mode or HF API errors cleanly
+        warning = f"Live Hugging Face lookup unavailable ({exc.__class__.__name__}); using local heuristic."
+        logger.info("HF preflight fell back to heuristic for %s: %s", repo_id, exc)
+
+    if params_b <= 0:
+        match = re.search(r"(\d+(?:\.\d+)?)\s*[bB](?:\b|_|-)", repo_id)
+        params_b = float(match.group(1)) if match else 3.0
+
+    if architecture == "Unknown":
+        for hint in _SUPPORTED_ARCH_HINTS:
+            if hint in repo_id.lower():
+                architecture = f"{hint.capitalize()}ForCausalLM"
+                break
+
+    arch_check = f"{architecture} {repo_id}".lower()
+    supported = any(hint in arch_check for hint in _SUPPORTED_ARCH_HINTS)
+
+    lic_lower = license_str.lower()
+    if gated:
+        sovereignty_tier = "gated"
+    elif any(key in lic_lower for key in _SOVEREIGN_LICENSES):
+        sovereignty_tier = "sovereign"
+    else:
+        sovereignty_tier = "unknown"
+
+    est_f16_gb = round(params_b * 2.0, 2)
+    est_quant = EstQuantGB(
+        IQ2_M=round(params_b * 0.35, 2),
+        IQ3_XXS=round(params_b * 0.41, 2),
+        IQ3_M=round(params_b * 0.47, 2),
+        Q4_K_M=round(params_b * 0.62, 2),
+    )
+
+    total_ram_gb = psutil.virtual_memory().total / (1024**3)
+    fits_local_ram = (est_quant.IQ3_XXS + 0.9) <= (total_ram_gb * 0.75)
+
+    # Slightly better token efficiency heuristic for Romanian-tuned or Llama-3/Gemma families
+    if "ro" in repo_id.lower():
+        tax = _compute_token_tax_summary(_RO_SAMPLE_DEFAULT, _EN_SAMPLE_DEFAULT, 1.32, 0.25)
+    elif "gemma" in repo_id.lower():
+        tax = _compute_token_tax_summary(_RO_SAMPLE_DEFAULT, _EN_SAMPLE_DEFAULT, 1.48, 0.4)
+    elif "qwen" in repo_id.lower():
+        tax = _compute_token_tax_summary(_RO_SAMPLE_DEFAULT, _EN_SAMPLE_DEFAULT, 1.62, 0.55)
+    else:
+        tax = _compute_token_tax_summary(_RO_SAMPLE_DEFAULT, _EN_SAMPLE_DEFAULT, 1.56, 0.5)
+
+    if gated and not warning:
+        warning = "Model is gated on Hugging Face; provide hf_token to inspect weights."
+    elif not supported and not warning:
+        warning = f"Architecture '{architecture}' may not be supported by llama.cpp conversion scripts."
+
+    return HFPreflightResponse(
+        repo_id=repo_id,
+        supported=supported,
+        architecture=architecture,
+        license=license_str,
+        sovereignty_tier=sovereignty_tier,
+        gated=gated,
+        params_b=params_b,
+        est_f16_gb=est_f16_gb,
+        est_quant_gb=est_quant,
+        fits_local_ram=fits_local_ram,
+        ro_token_tax=tax,
+        warning=warning,
+    )
+
+
+def _fallback_tokenizer_lab(req: TokenizerLabRequest) -> TokenizerLabResponse:
+    """Fallback tokenizer fertility & inflation comparison before forge.tokenizer_lab merges."""
+    ro_words = max(1, count_romanian_words(req.text_ro))
+    profiles = [
+        ("RoLlama-3 (RO-adapted)", 1.28, 0.2),
+        ("Gemma-2", 1.46, 0.4),
+        ("Llama-3.2", 1.54, 0.48),
+        ("Qwen2.5", 1.62, 0.55),
+        ("Mistral-7B", 1.78, 0.72),
+    ]
+    results: list[TokenizerResultEntry] = []
+    for name, ro_mult, diac_pen in profiles:
+        ro_tokens = _estimate_tokens_for_family(req.text_ro, ro_mult, diac_pen)
+        fertility = round(ro_tokens / ro_words, 2)
+        en_tokens: int | None = None
+        inflation: float | None = None
+        if req.text_en and req.text_en.strip():
+            en_tokens = max(1, _estimate_tokens_for_family(req.text_en, 1.22, 0.0))
+            inflation = round(((ro_tokens - en_tokens) / en_tokens) * 100.0, 1)
+        results.append(
+            TokenizerResultEntry(
+                name=name,
+                ro_tokens=ro_tokens,
+                en_tokens=en_tokens,
+                ro_words=ro_words,
+                ro_fertility=fertility,
+                inflation_pct=inflation,
+            )
+        )
+    return TokenizerLabResponse(results=results)
+
+
+# --- 2. GET /api/models ---
+
+
+@router.get("/models", response_model=ModelsResponse)
+def get_models() -> ModelsResponse:
+    return ModelsResponse(models=list_models())
+
+
+# --- 3. POST /api/hf/preflight ---
+
+
+@router.post("/hf/preflight", response_model=HFPreflightResponse)
+def post_hf_preflight(req: HFPreflightRequest) -> HFPreflightResponse:
+    if forge_hf_preflight is not None:
+        for fn_name in ("preflight_model", "run_preflight", "inspect_repo"):
+            fn = getattr(forge_hf_preflight, fn_name, None)
+            if callable(fn):
+                data: dict[str, Any] = fn(req.repo_id, hf_token=req.hf_token)
+                return HFPreflightResponse.model_validate(data)
+    return _fallback_hf_preflight(req)
+
+
+# --- 4. POST /api/compile & 5. GET /api/compile/{job_id} ---
+
+
+@router.post("/compile", response_model=CompileStartResponse)
+def post_compile(req: CompileRequest) -> CompileStartResponse:
+    job_id = compile_job_manager.submit(req)
+    return CompileStartResponse(job_id=job_id)
+
+
+@router.get("/compile/{job_id}", response_model=CompileStatusResponse)
+def get_compile_status(job_id: str) -> CompileStatusResponse:
+    status = compile_job_manager.get(job_id)
+    if status is None:
+        raise HTTPException(status_code=404, detail=f"Compile job '{job_id}' not found.")
+    return status
+
+
+# --- 6. GET /api/benchmarks ---
+
+
+@router.get("/benchmarks", response_model=BenchmarksResponse)
+def get_benchmarks() -> BenchmarksResponse:
+    data, _ = load_benchmark_results()
+    return BenchmarksResponse.model_validate(data)
+
+
+# --- 7. GET /api/sensitivity ---
+
+
+@router.get("/sensitivity", response_model=SensitivityResponse)
+def get_sensitivity() -> SensitivityResponse:
+    data, _ = load_layer_sensitivity()
+    return SensitivityResponse.model_validate(data)
+
+
+# --- 8. POST /api/tokenizer-lab ---
+
+
+@router.post("/tokenizer-lab", response_model=TokenizerLabResponse)
+def post_tokenizer_lab(req: TokenizerLabRequest) -> TokenizerLabResponse:
+    if forge_tokenizer_lab is not None:
+        for fn_name in ("analyze_tokenizers", "run_tokenizer_lab", "compare_tokenizers"):
+            fn = getattr(forge_tokenizer_lab, fn_name, None)
+            if callable(fn):
+                data = fn(text_ro=req.text_ro, text_en=req.text_en)
+                if isinstance(data, list):
+                    return TokenizerLabResponse.model_validate({"results": data})
+                return TokenizerLabResponse.model_validate(data)
+    return _fallback_tokenizer_lab(req)
+
+
+# --- 9. POST /api/arena/run ---
+
+
+@router.post("/arena/run", response_model=ArenaRunResponse)
+def post_arena_run(req: ArenaRunRequest) -> ArenaRunResponse:
+    result_a, result_b = runtime_manager.run_arena(
+        prompt=req.prompt,
+        model_a_id=req.model_a_id,
+        model_b_id=req.model_b_id,
+        enable_tools=req.enable_tools,
+        enable_speculative=req.enable_speculative,
+    )
+    return ArenaRunResponse(model_a=result_a, model_b=result_b)
+
+
+# --- 10. GET /api/files/{filename} ---
+
+
+@router.get("/files/{filename}")
+def download_generated_file(filename: str) -> FileResponse:
+    try:
+        file_path = resolve_safe_output_path(filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Generated file not found.")
+
+    media_type = MEDIA_TYPES.get(file_path.suffix.lower(), "application/octet-stream")
+    return FileResponse(
+        path=str(file_path),
+        media_type=media_type,
+        filename=file_path.name,
+    )
