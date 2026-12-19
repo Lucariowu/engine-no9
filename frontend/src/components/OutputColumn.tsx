@@ -1,0 +1,304 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import {
+  BookOpenCheck,
+  ChevronDown,
+  Clock,
+  FileSpreadsheet,
+  FileText,
+  Gauge,
+} from 'lucide-react';
+import { QUANT_LEVELS } from '../api';
+import type { ModelComparisonOutput, QuantLevelId } from '../api';
+
+interface OutputColumnProps {
+  level: QuantLevelId;
+  output?: ModelComparisonOutput;
+  ragEnabled: boolean;
+  onSaveWord: (output: ModelComparisonOutput) => void;
+  onSaveExcel: (output: ModelComparisonOutput) => void;
+}
+
+/** Renders inline bold (**...**) and citation pills ([1]) cleanly without dangerouslySetInnerHTML. */
+function renderInline(text: string, ragEnabled: boolean): ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|\[\d+\])/g);
+  return tokens.map((token, idx) => {
+    if (token.startsWith('**') && token.endsWith('**')) {
+      return (
+        <strong key={idx} className="font-semibold text-slate-900">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (ragEnabled && /^\[\d+\]$/.test(token)) {
+      return (
+        <span
+          key={idx}
+          className="mx-0.5 inline-flex items-center rounded-full bg-[#E8F0FE] px-1.5 py-0 text-[11px] font-bold text-[#174EA6] align-baseline"
+        >
+          {token.slice(1, -1)}
+        </span>
+      );
+    }
+    return <span key={idx}>{token}</span>;
+  });
+}
+
+function MarkdownOutput({ content, ragEnabled }: { content: string; ragEnabled: boolean }) {
+  const lines = content.split('\n');
+  const blocks: ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // Markdown pipe table block
+    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+      const tableLines: string[] = [];
+      while (i < lines.length) {
+        const current = lines[i].trim();
+        if (current.startsWith('|') && current.endsWith('|')) {
+          tableLines.push(current);
+          i += 1;
+        } else {
+          break;
+        }
+      }
+
+      const parsedRows = tableLines
+        .map((line) =>
+          line
+            .slice(1, -1)
+            .split('|')
+            .map((cell) => cell.trim()),
+        )
+        .filter((cells) => !cells.every((cell) => /^:?-{2,}:?$/.test(cell)));
+
+      if (parsedRows.length > 0) {
+        const [header, ...body] = parsedRows;
+        blocks.push(
+          <div
+            key={`table-${i}`}
+            className="my-3 overflow-x-auto rounded-2xl ring-1 ring-slate-200/80"
+          >
+            <table className="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-[13px]">
+              <thead className="bg-[#F1F4F9] text-slate-700">
+                <tr>
+                  {header.map((cell, ci) => (
+                    <th key={ci} className="whitespace-nowrap px-3 py-2 font-semibold">
+                      {renderInline(cell, ragEnabled)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {body.map((row, ri) => (
+                  <tr key={ri} className="hover:bg-slate-50/70">
+                    {row.map((cell, ci) => (
+                      <td key={ci} className="px-3 py-2 text-slate-700 align-top">
+                        {renderInline(cell, ragEnabled)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>,
+        );
+      }
+      continue;
+    }
+
+    // Heading
+    if (trimmed.startsWith('### ')) {
+      blocks.push(
+        <h4 key={`h-${i}`} className="mt-2 text-sm font-bold text-slate-900">
+          {renderInline(trimmed.slice(4), ragEnabled)}
+        </h4>,
+      );
+      i += 1;
+      continue;
+    }
+
+    // Bullet or numbered list
+    if (trimmed.startsWith('- ') || /^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length) {
+        const current = lines[i].trim();
+        if (current.startsWith('- ') || /^\d+\.\s+/.test(current)) {
+          items.push(current.replace(/^(-|\d+\.)\s+/, ''));
+          i += 1;
+        } else {
+          break;
+        }
+      }
+      blocks.push(
+        <ul key={`ul-${i}`} className="my-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700">
+          {items.map((item, ii) => (
+            <li key={ii}>{renderInline(item, ragEnabled)}</li>
+          ))}
+        </ul>,
+      );
+      continue;
+    }
+
+    // Paragraph
+    blocks.push(
+      <p key={`p-${i}`} className="my-2 text-sm leading-relaxed text-slate-700">
+        {renderInline(trimmed, ragEnabled)}
+      </p>,
+    );
+    i += 1;
+  }
+
+  return <div>{blocks}</div>;
+}
+
+export function OutputColumn({
+  level,
+  output,
+  ragEnabled,
+  onSaveWord,
+  onSaveExcel,
+}: OutputColumnProps) {
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const spec = QUANT_LEVELS[level];
+  const hasContent = Boolean(output && output.content.trim().length > 0);
+  const showCitations = Boolean(ragEnabled && output && output.citations.length > 0);
+
+  return (
+    <article
+      aria-label={`${spec.label} output card`}
+      className="flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/80"
+    >
+      {/* Color-coded pastel header */}
+      <div className={`flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 ${spec.pastelBg}`}>
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${spec.pastelBgStrong} ${spec.pastelText}`}
+          >
+            <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
+            {spec.label}
+          </span>
+          <span className="hidden text-xs font-medium text-slate-600 sm:inline">
+            {spec.description}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {output ? (
+            <>
+              <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                <Clock className="h-3 w-3 text-slate-500" />
+                {output.latencyMs > 0 ? `${output.latencyMs} ms` : '…'}
+              </span>
+              <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                <Gauge className="h-3 w-3 text-slate-500" />
+                {output.tokensPerSec} t/s
+              </span>
+            </>
+          ) : (
+            <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-medium text-slate-500">
+              Waiting
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Response body */}
+      <div className="flex-1 px-5 py-4">
+        {hasContent && output ? (
+          <div>
+            <MarkdownOutput content={output.content} ragEnabled={ragEnabled} />
+            {output.isStreaming && (
+              <span
+                aria-hidden="true"
+                className="animate-caret-blink ml-1 inline-block h-4 w-2 rounded-sm bg-[#1A73E8] align-middle"
+              />
+            )}
+          </div>
+        ) : output?.isStreaming ? (
+          <div className="space-y-2.5 py-2">
+            <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-slate-200" />
+            <div className="h-3.5 w-full animate-pulse rounded-full bg-slate-100" />
+            <div className="h-3.5 w-5/6 animate-pulse rounded-full bg-slate-100" />
+          </div>
+        ) : (
+          <div className="flex h-full min-h-[150px] flex-col items-center justify-center rounded-2xl bg-[#F8F9FA] px-4 py-8 text-center">
+            <div className={`mb-2 h-8 w-8 rounded-2xl ${spec.pastelBgStrong} opacity-80`} />
+            <p className="text-sm font-medium text-slate-500">
+              Trimite un prompt în română pentru a compara {spec.shortLabel}.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Grounding drawer */}
+      {showCitations && output && (
+        <div className="border-t border-slate-100 px-5 py-2.5">
+          <button
+            type="button"
+            onClick={() => setSourcesOpen((prev) => !prev)}
+            aria-expanded={sourcesOpen}
+            className="flex w-full items-center justify-between text-xs font-semibold text-[#174EA6] transition hover:text-[#1557B0]"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <BookOpenCheck className="h-3.5 w-3.5" />
+              Sources used ({output.citations.length})
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${sourcesOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {sourcesOpen && (
+            <ul className="mt-2.5 space-y-2 pb-1">
+              {output.citations.map((citation) => (
+                <li
+                  key={citation.index}
+                  className="rounded-2xl bg-[#F1F4F9] px-3 py-2 text-xs text-slate-700"
+                >
+                  <p className="font-semibold text-slate-900">
+                    <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#E8F0FE] text-[10px] font-bold text-[#174EA6]">
+                      {citation.index}
+                    </span>
+                    {citation.sourceName}
+                  </p>
+                  <p className="mt-1 leading-relaxed text-slate-600">{citation.excerpt}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {/* Per-card export actions */}
+      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-[#F8F9FA]/80 px-5 py-3">
+        <button
+          type="button"
+          disabled={!hasContent || !output || output.isStreaming}
+          onClick={() => output && onSaveWord(output)}
+          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200/80 transition hover:bg-[#E8F0FE] hover:text-[#174EA6] disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          <FileText className="h-3.5 w-3.5 text-[#1A73E8]" />
+          <span>Save as Word (.docx)</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={!hasContent || !output || output.isStreaming}
+          onClick={() => output && onSaveExcel(output)}
+          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200/80 transition hover:bg-emerald-50 hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+          <span>Export to Excel (.xlsx)</span>
+        </button>
+      </div>
+    </article>
+  );
+}

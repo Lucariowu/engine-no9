@@ -1,26 +1,411 @@
-import { useState } from 'react';
-import { ArenaTab } from './components/ArenaTab';
-import { BenchmarksTab } from './components/BenchmarksTab';
-import { CompilerTab } from './components/CompilerTab';
-import { Footer } from './components/Footer';
-import { LabTab } from './components/LabTab';
-import { StatusBar, type StudioTab } from './components/StatusBar';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+  CheckCircle2,
+  Send,
+  Sparkles,
+  Wand2,
+} from 'lucide-react';
+import {
+  SAMPLE_PROMPTS,
+  addRagSource,
+  exportCardToExcel,
+  exportCardToWord,
+  exportComparisonReport,
+  getDemoPreset,
+  quantizeAndLoad,
+  streamComparison,
+} from './api';
+import type {
+  AppStatus,
+  CalibrationConfig,
+  ModelComparisonOutput,
+  ModelFileInfo,
+  QuantLevelId,
+  QuantLevelMetrics,
+  RagSource,
+} from './api';
+import { ConfigSidebar } from './components/ConfigSidebar';
+import { MetricsStrip } from './components/MetricsStrip';
+import { OutputColumn } from './components/OutputColumn';
+import { TopBar } from './components/TopBar';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<StudioTab>('compiler');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [status, setStatus] = useState<AppStatus>('idle');
+  const [statusStage, setStatusStage] = useState('');
+
+  const [modelFile, setModelFile] = useState<ModelFileInfo | null>(null);
+  const [calibration, setCalibration] = useState<CalibrationConfig>({ mode: 'default' });
+  const [ragEnabled, setRagEnabled] = useState(true);
+  const [ragSources, setRagSources] = useState<RagSource[]>([]);
+  const [selectedLevels, setSelectedLevels] = useState<QuantLevelId[]>([
+    'FP16',
+    'Q4_K_M',
+    'Q2_K',
+  ]);
+
+  const [metrics, setMetrics] = useState<Record<QuantLevelId, QuantLevelMetrics> | null>(null);
+  const [promptInput, setPromptInput] = useState('');
+  const [lastPrompt, setLastPrompt] = useState('');
+  const [outputs, setOutputs] = useState<Partial<Record<QuantLevelId, ModelComparisonOutput>>>({});
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const streamAbortRef = useRef<AbortController | null>(null);
+
+  const showToast = (message: string) => {
+    setToast(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 3200);
+  };
+
+  useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort();
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const handleToggleQuantLevel = (level: QuantLevelId) => {
+    setSelectedLevels((prev) => {
+      if (prev.includes(level)) {
+        if (prev.length <= 2) return prev;
+        return prev.filter((item) => item !== level);
+      }
+      if (prev.length >= 3) return prev;
+      return [...prev, level];
+    });
+  };
+
+  const handleAddRagFile = async (file: File) => {
+    const added = await addRagSource({
+      name: file.name,
+      sizeBytes: file.size,
+    });
+    setRagSources((prev) => [...prev, added]);
+    setRagEnabled(true);
+    showToast(`Added source: ${added.name}`);
+  };
+
+  const handleAddRagUrl = async (rawUrl: string) => {
+    const cleanLabel = rawUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+    const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    const added = await addRagSource({
+      name: cleanLabel || rawUrl,
+      url: normalizedUrl,
+    });
+    setRagSources((prev) => [...prev, added]);
+    setRagEnabled(true);
+    showToast(`Added link source: ${added.name}`);
+  };
+
+  const handleRemoveRagSource = (id: string) => {
+    setRagSources((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleQuantizeAndLoad = async () => {
+    const activeModel = modelFile ?? {
+      name: 'Qwen2.5-7B-Instruct-F16.gguf',
+      sizeBytes: Math.round(14.2 * 1024 * 1024 * 1024),
+      extension: 'gguf',
+    };
+    if (!modelFile) {
+      setModelFile(activeModel);
+    }
+
+    streamAbortRef.current?.abort();
+    setIsGenerating(false);
+    setOutputs({});
+    setStatus('quantizing');
+    setStatusStage('Pregătire mediu...');
+
+    const nextMetrics = await quantizeAndLoad({
+      modelFile: activeModel,
+      calibration,
+      quantLevels: selectedLevels,
+      onProgress: (stage) => setStatusStage(stage),
+    });
+
+    setMetrics(nextMetrics);
+    setStatus('ready');
+    setStatusStage('');
+    showToast(`Loaded ${selectedLevels.length} quantized variants of ${activeModel.name}`);
+  };
+
+  const handleLoadDemoPreset = () => {
+    streamAbortRef.current?.abort();
+    setIsGenerating(false);
+
+    const preset = getDemoPreset();
+    setModelFile(preset.modelFile);
+    setCalibration(preset.calibration);
+    setRagEnabled(preset.ragEnabled);
+    setRagSources(preset.ragSources);
+    setSelectedLevels(preset.selectedLevels);
+    setMetrics(preset.metrics);
+    setPromptInput(preset.prompt);
+    setLastPrompt(preset.prompt);
+    setOutputs(preset.outputs);
+    setStatus('ready');
+    setStatusStage('');
+    showToast('Demo preset loaded — ready to compare and export!');
+  };
+
+  const runPrompt = async (text: string) => {
+    const prompt = text.trim();
+    if (!prompt) return;
+
+    let activeMetrics = metrics;
+    if (!activeMetrics) {
+      const preset = getDemoPreset();
+      const activeModel = modelFile ?? preset.modelFile;
+      if (!modelFile) setModelFile(activeModel);
+      activeMetrics = preset.metrics;
+      setMetrics(activeMetrics);
+      setStatus('ready');
+    }
+
+    streamAbortRef.current?.abort();
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
+
+    setLastPrompt(prompt);
+    setPromptInput(prompt);
+    setIsGenerating(true);
+
+    await streamComparison({
+      prompt,
+      quantLevels: selectedLevels,
+      metrics: activeMetrics,
+      ragEnabled,
+      ragSources,
+      signal: controller.signal,
+      onUpdate: (nextOutputs) => {
+        setOutputs((prev) => ({ ...prev, ...nextOutputs }));
+      },
+    });
+
+    if (!controller.signal.aborted) {
+      setIsGenerating(false);
+    }
+  };
+
+  const handlePromptSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void runPrompt(promptInput);
+  };
+
+  const handleExportComparison = async (format: 'docx' | 'xlsx') => {
+    if (!metrics) return;
+    const filename = await exportComparisonReport(format, {
+      modelName: modelFile?.name ?? 'Qwen2.5-7B-Instruct-F16.gguf',
+      prompt: lastPrompt || promptInput,
+      selectedLevels,
+      metrics,
+      outputs,
+      ragSources,
+      ragEnabled,
+    });
+    showToast(`Downloaded ${filename}`);
+  };
+
+  const handleSaveCardWord = async (output: ModelComparisonOutput) => {
+    const filename = await exportCardToWord(output, lastPrompt || promptInput, ragSources);
+    showToast(`Saved ${filename}`);
+  };
+
+  const handleSaveCardExcel = async (output: ModelComparisonOutput) => {
+    const filename = await exportCardToExcel(output, lastPrompt || promptInput);
+    showToast(`Exported ${filename}`);
+  };
+
+  const outputGridClass =
+    selectedLevels.length === 2
+      ? 'grid-cols-1 xl:grid-cols-2'
+      : 'grid-cols-1 xl:grid-cols-3';
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0B0F17] text-slate-100">
-      <StatusBar activeTab={activeTab} onSelectTab={setActiveTab} />
+    <div className="min-h-screen bg-[#F8F9FA] text-slate-900">
+      <TopBar
+        status={status}
+        statusStage={statusStage}
+        sidebarOpen={sidebarOpen}
+        onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+        onLoadDemo={handleLoadDemoPreset}
+        onExportComparison={(format) => void handleExportComparison(format)}
+        canExport={Boolean(metrics)}
+      />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6">
-        {activeTab === 'arena' && <ArenaTab />}
-        {activeTab === 'compiler' && <CompilerTab />}
-        {activeTab === 'lab' && <LabTab />}
-        {activeTab === 'benchmarks' && <BenchmarksTab />}
+      <main className="mx-auto flex max-w-[1680px] flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:items-start">
+        <ConfigSidebar
+          isOpen={sidebarOpen}
+          status={status}
+          modelFile={modelFile}
+          onSelectModelFile={setModelFile}
+          calibration={calibration}
+          onChangeCalibration={setCalibration}
+          ragEnabled={ragEnabled}
+          onToggleRag={setRagEnabled}
+          ragSources={ragSources}
+          onAddRagFile={(file) => void handleAddRagFile(file)}
+          onAddRagUrl={(url) => void handleAddRagUrl(url)}
+          onRemoveRagSource={handleRemoveRagSource}
+          selectedLevels={selectedLevels}
+          onToggleQuantLevel={handleToggleQuantLevel}
+          onQuantizeAndLoad={() => void handleQuantizeAndLoad()}
+        />
+
+        {/* Main Workspace: Side-by-Side Comparison */}
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          {/* Header line */}
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+                Side-by-Side Comparison
+              </h2>
+              <p className="text-sm text-slate-600">
+                Compare Romanian fluency, speed, memory footprint, and exportable outputs across quantization levels.
+              </p>
+            </div>
+            {ragEnabled && ragSources.length > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                RAG Grounding Active · {ragSources.length} source{ragSources.length === 1 ? '' : 's'}
+              </span>
+            )}
+          </div>
+
+          {/* Metrics Strip or Playful Empty State */}
+          {metrics ? (
+            <MetricsStrip selectedLevels={selectedLevels} metrics={metrics} />
+          ) : (
+            <section className="relative overflow-hidden rounded-3xl bg-white px-6 py-8 ring-1 ring-slate-200/80">
+              {/* Subtle playful geometric pastel shapes */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full bg-[#E8F0FE]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-3 right-24 h-14 w-14 rounded-2xl bg-emerald-100/90 rotate-12"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-10 bottom-10 h-10 w-10 rounded-full bg-amber-100"
+              />
+
+              <div className="relative z-10 flex max-w-xl flex-col gap-3">
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#E8F0FE] px-3 py-1 text-xs font-semibold text-[#174EA6]">
+                  <Wand2 className="h-3.5 w-3.5" />
+                  Gata pentru cuantizare locală
+                </span>
+                <h3 className="text-xl font-bold text-slate-900">
+                  Încarcă un model sau folosește datele demo instant
+                </h3>
+                <p className="text-sm leading-relaxed text-slate-600">
+                  Alege fișierul modelului și nivelurile de cuantizare din panoul stâng, apoi apasă{' '}
+                  <strong className="font-semibold text-slate-900">Quantize & Load</strong> — ori încarcă un preset complet pentru prezentare live.
+                </p>
+                <div className="mt-1 flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleLoadDemoPreset}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#1A73E8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1557B0]"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    Load Demo Preset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleQuantizeAndLoad()}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#F1F4F9] px-5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-[#E2E8F0]"
+                  >
+                    Quantize & Load
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Shared Prompt Bar + Sample Romanian Prompt Chips */}
+          <section className="space-y-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80 sm:p-5">
+            <form onSubmit={handlePromptSubmit} className="flex items-center gap-2.5">
+              <input
+                type="text"
+                value={promptInput}
+                onChange={(e) => setPromptInput(e.target.value)}
+                placeholder="Scrie un prompt în română pentru a compara toate nivelurile simultan..."
+                aria-label="Shared Romanian prompt"
+                className="flex-1 rounded-full bg-[#F1F4F9] px-5 py-3 text-sm text-slate-900 placeholder:text-slate-500 transition focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1A73E8]/50 sm:text-[15px]"
+              />
+              <button
+                type="submit"
+                disabled={!promptInput.trim() || status === 'quantizing'}
+                aria-label="Run comparison prompt"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1A73E8] text-white shadow-sm transition hover:bg-[#1557B0] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Send className="h-5 w-5" />
+              </button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-slate-500">Sample prompts:</span>
+              {SAMPLE_PROMPTS.map((sample) => (
+                <button
+                  key={sample.id}
+                  type="button"
+                  onClick={() => void runPrompt(sample.prompt)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F4F9] px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-[#E8F0FE] hover:text-[#174EA6] active:scale-95"
+                >
+                  <span>{sample.label}</span>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                    {sample.tag}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Split Output Columns (2 or 3 cards) */}
+          <section
+            aria-label="Model output columns"
+            className={`grid gap-4 ${outputGridClass}`}
+          >
+            {selectedLevels.map((level) => (
+              <OutputColumn
+                key={level}
+                level={level}
+                output={outputs[level]}
+                ragEnabled={ragEnabled}
+                onSaveWord={(out) => void handleSaveCardWord(out)}
+                onSaveExcel={(out) => void handleSaveCardExcel(out)}
+              />
+            ))}
+          </section>
+
+          {isGenerating && (
+            <p className="text-center text-xs font-medium text-slate-500">
+              Streaming side-by-side responses across {selectedLevels.join(', ')}...
+            </p>
+          )}
+        </div>
       </main>
 
-      <Footer />
+      {/* Subtle Toast Banner */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-lg"
+        >
+          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+          <span>{toast}</span>
+        </div>
+      )}
     </div>
   );
 }
