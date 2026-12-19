@@ -224,27 +224,51 @@ describe('RoQuant single-page Material You app', () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: /Load Demo Preset/i })[0]);
 
-    // Per-card Word export
+    // Per-card Word export (standalone model document)
     fireEvent.click(screen.getAllByRole('button', { name: /Save as Word \(\.docx\)/i })[0]);
     await waitFor(() => {
-      expect(screen.getByText(/Saved roquant-qwen25-7b-ro-q4km-raport\.docx/i)).toBeInTheDocument();
+      expect(screen.getByText(/Saved qwen25-7b-ro-q4km\.docx/i)).toBeInTheDocument();
     });
 
-    // Per-card Excel export
+    // Per-card Excel export (standalone model table)
     fireEvent.click(screen.getAllByRole('button', { name: /Export to Excel \(\.xlsx\)/i })[0]);
     await waitFor(() => {
-      expect(screen.getByText(/Exported roquant-qwen25-7b-ro-q4km-date\.xlsx/i)).toBeInTheDocument();
+      expect(screen.getByText(/Exported qwen25-7b-ro-q4km\.xlsx/i)).toBeInTheDocument();
     });
 
-    // Global TopBar Export dropdown
+    // Global TopBar Export dropdown generates ONE standalone Excel file per output (3 files, no comparison report)
     fireEvent.click(screen.getByRole('button', { name: /^Export$/i }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Download Excel \(\.xlsx\)/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Generate Excel \(\.xlsx\) per output/i }));
     await waitFor(() => {
-      expect(screen.getByText(/Downloaded roquant-comparatie-date\.xlsx/i)).toBeInTheDocument();
+      expect(screen.getByText(/Generated 3 Excel \(\.xlsx\) documents/i)).toBeInTheDocument();
     });
 
-    expect(createObjectURLMock).toHaveBeenCalledTimes(3);
-    expect(clickSpy).toHaveBeenCalledTimes(3);
+    expect(createObjectURLMock).toHaveBeenCalledTimes(5);
+    expect(clickSpy).toHaveBeenCalledTimes(5);
+  });
+
+  it('updates metrics, quantization time estimates, and card model IDs when selecting a local model file', async () => {
+    render(<App />);
+
+    const fileInput = screen.getByLabelText('Upload base model file');
+    const localModel = new File(['GGUF'], 'smoke_qwen25_05b_f16.gguf', {
+      type: 'application/octet-stream',
+    });
+    Object.defineProperty(localModel, 'size', { value: 949 * 1024 * 1024 });
+
+    fireEvent.change(fileInput, { target: { files: [localModel] } });
+
+    await waitFor(() => {
+      expect(screen.getByText('smoke_qwen25_05b_f16.gguf')).toBeInTheDocument();
+      expect(screen.getByText(/Selected smoke_qwen25_05b_f16\.gguf/i)).toBeInTheDocument();
+    });
+
+    const metricsRegion = screen.getByRole('region', { name: 'Quantization metrics comparison' });
+    expect(within(metricsRegion).getAllByText(/Est\. ~20s/i).length).toBe(2);
+    expect(within(metricsRegion).getByText(/Est\. ~15s/i)).toBeInTheDocument();
+
+    const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
+    expect(within(outputRegion).getByText(/live-smoke_qwen25_05b_f16-q4_k_m/i)).toBeInTheDocument();
   });
 
   it('parses Markdown tables cleanly for Excel export', () => {

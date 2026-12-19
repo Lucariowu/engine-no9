@@ -9,11 +9,13 @@ import {
 import {
   SAMPLE_PROMPTS,
   addRagSource,
+  buildEstimatedMetricsForFile,
   deleteRagSourceApi,
+  exportAllOutputsAsDocuments,
   exportCardToExcel,
   exportCardToWord,
-  exportComparisonReport,
   fetchBackendSnapshot,
+  formatBytes,
   getDemoPreset,
   quantizeAndLoad,
   runComparison,
@@ -40,6 +42,7 @@ export function App() {
   const [backendConnected, setBackendConnected] = useState(false);
 
   const [modelFile, setModelFile] = useState<ModelFileInfo | null>(null);
+  const [hasCustomLocalModel, setHasCustomLocalModel] = useState(false);
   const [calibration, setCalibration] = useState<CalibrationConfig>({ mode: 'default' });
   const [ragEnabled, setRagEnabled] = useState(true);
   const [ragSources, setRagSources] = useState<RagSource[]>([]);
@@ -51,7 +54,6 @@ export function App() {
 
   const [metrics, setMetrics] = useState<Record<QuantLevelId, QuantLevelMetrics> | null>(null);
   const [promptInput, setPromptInput] = useState('');
-  const [lastPrompt, setLastPrompt] = useState('');
   const [outputs, setOutputs] = useState<Partial<Record<QuantLevelId, ModelComparisonOutput>>>({});
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatingStatus, setGeneratingStatus] = useState('');
@@ -65,7 +67,7 @@ export function App() {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
-    }, 3200);
+    }, 3600);
   };
 
   // Probe the real FastAPI backend on mount so live models are ready immediately.
@@ -81,6 +83,7 @@ export function App() {
         sizeBytes: Math.round(14.2 * 1024 * 1024 * 1024),
         extension: 'gguf',
       });
+      setHasCustomLocalModel(false);
       setStatus('ready');
     });
     return () => {
@@ -94,6 +97,38 @@ export function App() {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
+
+  const handleSelectModelFile = (file: ModelFileInfo | null) => {
+    streamAbortRef.current?.abort();
+    setIsGenerating(false);
+    setGeneratingStatus('');
+    setOutputs({});
+
+    if (!file) {
+      setModelFile(null);
+      setHasCustomLocalModel(false);
+      setStatus('idle');
+      if (backendConnected) {
+        void fetchBackendSnapshot().then((snap) => {
+          if (snap.backendConnected) {
+            setMetrics(snap.metrics);
+            setStatus('ready');
+          }
+        });
+      } else {
+        setMetrics(null);
+      }
+      return;
+    }
+
+    setModelFile(file);
+    setHasCustomLocalModel(true);
+    setMetrics(buildEstimatedMetricsForFile(file));
+    setStatus('idle');
+    showToast(
+      `Selected ${file.name} (${formatBytes(file.sizeBytes)}) — click Quantize & Load to quantize locally.`,
+    );
+  };
 
   const handleToggleQuantLevel = (level: QuantLevelId) => {
     setSelectedLevels((prev) => {
@@ -153,22 +188,32 @@ export function App() {
     setStatus('quantizing');
     setStatusStage('Pregătire mediu...');
 
-    const nextMetrics = await quantizeAndLoad({
-      modelFile: activeModel,
-      calibration,
-      quantLevels: selectedLevels,
-      backendConnected,
-      onProgress: (stage) => setStatusStage(stage),
-    });
+    try {
+      const nextMetrics = await quantizeAndLoad({
+        modelFile: activeModel,
+        calibration,
+        quantLevels: selectedLevels,
+        backendConnected,
+        isCustomLocalFile: hasCustomLocalModel,
+        onProgress: (stage) => setStatusStage(stage),
+      });
 
-    setMetrics(nextMetrics);
-    setStatus('ready');
-    setStatusStage('');
-    showToast(
-      backendConnected
-        ? `Refreshed ${selectedLevels.length} compiled models from local backend`
-        : `Loaded ${selectedLevels.length} quantized variants (demo mode)`,
-    );
+      setMetrics(nextMetrics);
+      setStatus('ready');
+      setStatusStage('');
+      showToast(
+        backendConnected && hasCustomLocalModel
+          ? `Quantized ${selectedLevels.length} model(s) from ${activeModel.name}`
+          : backendConnected
+            ? `Refreshed ${selectedLevels.length} compiled models from local backend`
+            : `Loaded ${selectedLevels.length} quantized variants (demo mode)`,
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Local quantization failed.';
+      setStatus('idle');
+      setStatusStage('');
+      showToast(`Quantization error: ${message}`);
+    }
   };
 
   const handleLoadDemoPreset = () => {
@@ -178,17 +223,17 @@ export function App() {
 
     const preset = getDemoPreset();
     setModelFile(preset.modelFile);
+    setHasCustomLocalModel(false);
     setCalibration(preset.calibration);
     setRagEnabled(preset.ragEnabled);
     setRagSources(preset.ragSources);
     setSelectedLevels(preset.selectedLevels);
     setMetrics(preset.metrics);
     setPromptInput(preset.prompt);
-    setLastPrompt(preset.prompt);
     setOutputs(preset.outputs);
     setStatus('ready');
     setStatusStage('');
-    showToast('Demo preset loaded — ready to compare and export!');
+    showToast('Demo preset loaded — ready to generate documents!');
   };
 
   const runPrompt = async (text: string) => {
@@ -209,7 +254,6 @@ export function App() {
     const controller = new AbortController();
     streamAbortRef.current = controller;
 
-    setLastPrompt(prompt);
     setPromptInput(prompt);
     setIsGenerating(true);
     setGeneratingStatus(
@@ -243,27 +287,27 @@ export function App() {
     void runPrompt(promptInput);
   };
 
-  const handleExportComparison = async (format: 'docx' | 'xlsx') => {
-    if (!metrics) return;
-    const filename = await exportComparisonReport(format, {
-      modelName: modelFile?.name ?? 'Qwen2.5-7B-Instruct-F16.gguf',
-      prompt: lastPrompt || promptInput,
-      selectedLevels,
-      metrics,
-      outputs,
-      ragSources,
-      ragEnabled,
-    });
-    showToast(`Downloaded ${filename}`);
+  const completedOutputs = selectedLevels
+    .map((lvl) => outputs[lvl])
+    .filter((item): item is ModelComparisonOutput =>
+      Boolean(item && item.content.trim().length > 0 && !item.isStreaming),
+    );
+
+  const handleExportDocuments = async (format: 'docx' | 'xlsx') => {
+    if (completedOutputs.length === 0) return;
+    const files = await exportAllOutputsAsDocuments(format, completedOutputs);
+    showToast(
+      `Generated ${files.length} ${format === 'docx' ? 'Word (.docx)' : 'Excel (.xlsx)'} document${files.length === 1 ? '' : 's'}`,
+    );
   };
 
   const handleSaveCardWord = async (output: ModelComparisonOutput) => {
-    const filename = await exportCardToWord(output, lastPrompt || promptInput, ragSources);
+    const filename = await exportCardToWord(output);
     showToast(`Saved ${filename}`);
   };
 
   const handleSaveCardExcel = async (output: ModelComparisonOutput) => {
-    const filename = await exportCardToExcel(output, lastPrompt || promptInput);
+    const filename = await exportCardToExcel(output);
     showToast(`Exported ${filename}`);
   };
 
@@ -281,8 +325,8 @@ export function App() {
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
         onLoadDemo={handleLoadDemoPreset}
-        onExportComparison={(format) => void handleExportComparison(format)}
-        canExport={Boolean(metrics)}
+        onExportComparison={(format) => void handleExportDocuments(format)}
+        canExport={completedOutputs.length > 0}
       />
 
       <main className="mx-auto flex max-w-[1680px] flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:items-start">
@@ -291,7 +335,8 @@ export function App() {
           status={status}
           backendConnected={backendConnected}
           modelFile={modelFile}
-          onSelectModelFile={setModelFile}
+          metrics={metrics}
+          onSelectModelFile={handleSelectModelFile}
           calibration={calibration}
           onChangeCalibration={setCalibration}
           ragEnabled={ragEnabled}
@@ -315,7 +360,9 @@ export function App() {
               </h2>
               <p className="text-sm text-slate-600">
                 {backendConnected
-                  ? 'Connected to local FastAPI + llama.cpp backend — submitting a prompt runs your compiled models sequentially.'
+                  ? hasCustomLocalModel
+                    ? `Local model selected (${modelFile?.name}). Click Quantize & Load to quantize it on your GPU, then run prompts.`
+                    : 'Connected to local FastAPI + llama.cpp backend — submitting a prompt runs your compiled models sequentially.'
                   : 'Compare Romanian fluency, speed, memory footprint, quantization time, and exportable outputs.'}
               </p>
             </div>
@@ -427,6 +474,7 @@ export function App() {
               <OutputColumn
                 key={level}
                 level={level}
+                activeModelId={metrics?.[level]?.modelId}
                 output={outputs[level]}
                 ragEnabled={ragEnabled}
                 onSaveWord={(out) => void handleSaveCardWord(out)}

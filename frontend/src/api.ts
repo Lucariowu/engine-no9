@@ -2,13 +2,15 @@
  * RoQuant — Single API Layer (Live FastAPI Backend + Offline Demo Fallback)
  *
  * Wired directly to the real backend endpoints in `backend/routes.py`:
- * - GET    /api/models               (list compiled GGUF artifacts on disk)
- * - GET    /api/benchmarks           (real size, RAM, speed, PPL & QA metrics)
- * - POST   /api/run                  (real llama.cpp inference per model_id)
- * - GET    /api/sources              (list RAG sources)
- * - POST   /api/sources/upload       (upload RAG file)
- * - POST   /api/sources/text         (import URL/text reference note)
- * - DELETE /api/sources/{source_id}  (delete RAG source)
+ * - GET    /api/models                  (list compiled GGUF artifacts on disk)
+ * - GET    /api/benchmarks              (real size, RAM, speed, PPL & QA metrics)
+ * - POST   /api/quantize-local          (real imatrix + llama-quantize on local GGUF)
+ * - GET    /api/quantize-local/{job_id} (poll local quantization progress)
+ * - POST   /api/run                     (real llama.cpp inference per model_id)
+ * - GET    /api/sources                 (list RAG sources)
+ * - POST   /api/sources/upload          (upload RAG file)
+ * - POST   /api/sources/text            (import URL/text reference note)
+ * - DELETE /api/sources/{source_id}     (delete RAG source)
  *
  * When the FastAPI backend is unreachable (e.g., static preview or offline
  * Vitest run), calls gracefully fall back to realistic Romanian demo data.
@@ -27,6 +29,7 @@ export interface QuantLevelSpec {
   bitsPerWeight: number;
   baseSizeGb: number;
   fp16ReferenceGb: number;
+  sizeRatio: number;
   defaultSpeedTps: number;
   defaultMemoryGb: number;
   baseFluencyScore: number;
@@ -51,6 +54,7 @@ export interface CalibrationConfig {
   mode: 'default' | 'custom';
   customFileName?: string;
   customFileSize?: number;
+  customCorpusText?: string;
 }
 
 export type RagSourceKind = 'pdf' | 'txt' | 'md' | 'docx' | 'xlsx' | 'url';
@@ -141,6 +145,7 @@ export const QUANT_LEVELS: Record<QuantLevelId, QuantLevelSpec> = {
     bitsPerWeight: 4.8,
     baseSizeGb: 4.36,
     fp16ReferenceGb: 14.2,
+    sizeRatio: 0.35,
     defaultSpeedTps: 16.4,
     defaultMemoryGb: 5.1,
     baseFluencyScore: 95,
@@ -163,6 +168,7 @@ export const QUANT_LEVELS: Record<QuantLevelId, QuantLevelSpec> = {
     bitsPerWeight: 3.1,
     baseSizeGb: 3.0,
     fp16ReferenceGb: 14.2,
+    sizeRatio: 0.24,
     defaultSpeedTps: 19.8,
     defaultMemoryGb: 3.8,
     baseFluencyScore: 91,
@@ -185,6 +191,7 @@ export const QUANT_LEVELS: Record<QuantLevelId, QuantLevelSpec> = {
     bitsPerWeight: 3.1,
     baseSizeGb: 1.41,
     fp16ReferenceGb: 5.9,
+    sizeRatio: 0.24,
     defaultSpeedTps: 36.2,
     defaultMemoryGb: 2.0,
     baseFluencyScore: 84,
@@ -207,6 +214,7 @@ export const QUANT_LEVELS: Record<QuantLevelId, QuantLevelSpec> = {
     bitsPerWeight: 2.7,
     baseSizeGb: 1.28,
     fp16ReferenceGb: 5.9,
+    sizeRatio: 0.2,
     defaultSpeedTps: 42.5,
     defaultMemoryGb: 1.8,
     baseFluencyScore: 76,
@@ -266,6 +274,11 @@ function formatSizeGb(sizeGb: number): string {
   return sizeGb >= 1 ? `${sizeGb.toFixed(2)} GB` : `${Math.round(sizeGb * 1024)} MB`;
 }
 
+function sanitizeStem(filename: string): string {
+  const withoutExt = filename.replace(/\.[^.]+$/, '');
+  return withoutExt.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'model';
+}
+
 function buildDefaultMetrics(): Record<QuantLevelId, QuantLevelMetrics> {
   const result = {} as Record<QuantLevelId, QuantLevelMetrics>;
   for (const id of QUANT_LEVEL_ORDER) {
@@ -285,6 +298,57 @@ function buildDefaultMetrics(): Record<QuantLevelId, QuantLevelMetrics> {
       estQuantTimeDetail: spec.estQuantTimeDetail,
     };
   }
+  return result;
+}
+
+/**
+ * Dynamically scales expected quantized sizes, RAM, speed, and quantization
+ * time estimates immediately when a user selects a local model file.
+ */
+export function buildEstimatedMetricsForFile(
+  modelFile: ModelFileInfo,
+): Record<QuantLevelId, QuantLevelMetrics> {
+  const baseGb = Math.max(0.25, modelFile.sizeBytes / (1024 * 1024 * 1024));
+  const stem = sanitizeStem(modelFile.name);
+  const result = {} as Record<QuantLevelId, QuantLevelMetrics>;
+
+  for (const id of QUANT_LEVEL_ORDER) {
+    const spec = QUANT_LEVELS[id];
+    const estGb = Number(Math.max(0.18, baseGb * spec.sizeRatio).toFixed(2));
+    const reductionPct = Math.max(0, Math.round((1 - estGb / baseGb) * 100));
+    const memoryGb = Number((estGb + (baseGb < 1.5 ? 0.35 : 0.7)).toFixed(2));
+    const speedBase = Math.max(12, Math.min(95, 58 / Math.max(estGb, 0.45)));
+    const tokensPerSec = Number(speedBase.toFixed(1));
+
+    let estShort = '~2.5 min';
+    let estDetail = '~2.5 min (GPU RX 6800S) · ~10 min (CPU)';
+    if (baseGb < 1.5) {
+      estShort = id === 'IQ2_M' ? '~15s' : '~20s';
+      estDetail = `${estShort} (GPU RX 6800S) · ~1 min (CPU)`;
+    } else if (baseGb < 7.0) {
+      estShort = id === 'IQ2_M' ? '~1 min' : '~1.5 min';
+      estDetail = `${estShort} (GPU RX 6800S) · ~5 min (CPU)`;
+    } else if (id === 'IQ3_XXS_7B') {
+      estShort = '~3 min';
+      estDetail = '~3 min (GPU RX 6800S) · ~12 min (CPU)';
+    }
+
+    const slugLevel = id.toLowerCase().replace(/[^a-z0-9_]+/g, '-');
+    result[id] = {
+      level: id,
+      modelId: `live-${stem}-${slugLevel}`,
+      existsOnDisk: false,
+      sizeGb: estGb,
+      sizeLabel: formatSizeGb(estGb),
+      reductionPct,
+      tokensPerSec,
+      memoryGb,
+      romanianFluencyScore: spec.baseFluencyScore,
+      estQuantTimeShort: estShort,
+      estQuantTimeDetail: estDetail,
+    };
+  }
+
   return result;
 }
 
@@ -329,6 +393,25 @@ interface BackendSingleRunResult {
   tokens_per_sec: number;
   latency_ms: number;
   ram_mb: number;
+  error?: string | null;
+}
+
+interface LocalQuantizeResultItem {
+  level: string;
+  model_id: string;
+  file_path: string;
+  size_mb: number;
+  quant_type: string;
+  elapsed_s: number;
+}
+
+interface LocalQuantizeStatusResponse {
+  job_id: string;
+  status: 'running' | 'completed' | 'failed';
+  stage: string;
+  progress_pct: number;
+  base_model: string;
+  results: LocalQuantizeResultItem[];
   error?: string | null;
 }
 
@@ -390,7 +473,6 @@ export async function fetchBackendSnapshot(): Promise<BackendSnapshot> {
 
       let fluency = spec.baseFluencyScore;
       if (typeof bench?.qa_accuracy_pct === 'number' && bench.qa_accuracy_pct > 0) {
-        // Blend QA accuracy and perplexity signal smoothly into a 0-100 score
         const pplPenalty =
           typeof bench.ppl_ro === 'number' ? Math.max(0, (bench.ppl_ro - 6.0) * 3.5) : 0;
         fluency = Math.round(
@@ -455,17 +537,90 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /**
- * Refreshes real model metadata from the backend when connected, or simulates
- * a short 3-stage calibration/load sequence in offline demo mode.
+ * When a local `.gguf` file is selected and the backend is connected, launches
+ * real `llama-imatrix` + `llama-quantize` via `POST /api/quantize-local` and
+ * polls until completion. Otherwise refreshes backend metrics or simulates
+ * offline loading.
  */
 export async function quantizeAndLoad(params: {
   modelFile: ModelFileInfo;
   calibration: CalibrationConfig;
   quantLevels: QuantLevelId[];
   backendConnected?: boolean;
+  isCustomLocalFile?: boolean;
   onProgress?: (stage: string) => void;
 }): Promise<Record<QuantLevelId, QuantLevelMetrics>> {
-  const { calibration, quantLevels, backendConnected, onProgress } = params;
+  const {
+    modelFile,
+    calibration,
+    quantLevels,
+    backendConnected,
+    isCustomLocalFile,
+    onProgress,
+  } = params;
+
+  if (backendConnected && isCustomLocalFile) {
+    onProgress?.(`Starting local quantization for ${modelFile.name}...`);
+    const startRes = await fetch('/api/quantize-local', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename: modelFile.name,
+        quant_levels: quantLevels,
+        calibration_mode: calibration.mode,
+        custom_corpus_text: calibration.customCorpusText ?? null,
+      }),
+    });
+
+    if (!startRes.ok) {
+      let detail = `HTTP ${startRes.status}`;
+      try {
+        const errBody = (await startRes.json()) as { detail?: string };
+        if (errBody.detail) detail = errBody.detail;
+      } catch {
+        // keep status text
+      }
+      throw new Error(detail);
+    }
+
+    let job = (await startRes.json()) as LocalQuantizeStatusResponse;
+    onProgress?.(job.stage);
+
+    while (job.status === 'running') {
+      await wait(800);
+      const pollRes = await fetch(`/api/quantize-local/${encodeURIComponent(job.job_id)}`);
+      if (!pollRes.ok) {
+        throw new Error(`Failed polling quantization job (HTTP ${pollRes.status})`);
+      }
+      job = (await pollRes.json()) as LocalQuantizeStatusResponse;
+      onProgress?.(job.stage);
+    }
+
+    if (job.status === 'failed') {
+      throw new Error(job.error || 'Local quantization failed.');
+    }
+
+    const updated = buildEstimatedMetricsForFile(modelFile);
+    const baseGb = Math.max(0.25, modelFile.sizeBytes / (1024 * 1024 * 1024));
+    for (const item of job.results) {
+      const level = item.level as QuantLevelId;
+      if (!updated[level]) continue;
+      const realGb = Number((item.size_mb / 1024).toFixed(2));
+      const reductionPct = Math.max(0, Math.round((1 - realGb / baseGb) * 100));
+      updated[level] = {
+        ...updated[level],
+        modelId: item.model_id,
+        existsOnDisk: true,
+        sizeGb: realGb,
+        sizeLabel: formatSizeGb(realGb),
+        reductionPct,
+        estQuantTimeShort: `${Math.max(1, Math.round(item.elapsed_s))}s`,
+        estQuantTimeDetail: `Completed in ${item.elapsed_s.toFixed(1)}s on this machine`,
+      };
+    }
+    return updated;
+  }
+
   const stages = [
     `Verificare artefacte cuantizate (${quantLevels.length} variante)...`,
     calibration.mode === 'default'
@@ -484,7 +639,7 @@ export async function quantizeAndLoad(params: {
     return snap.metrics;
   }
 
-  return buildDefaultMetrics();
+  return isCustomLocalFile ? buildEstimatedMetricsForFile(modelFile) : buildDefaultMetrics();
 }
 
 /**
@@ -760,8 +915,8 @@ Nota: modelul ultra-compact IQ2_M raspunde foarte rapid si pastreaza cifrele de 
 
 /**
  * Runs real inference sequentially against `POST /api/run` when the FastAPI
- * backend is connected (avoiding OOM by letting `llama-server` swap models
- * cleanly between runs). Falls back to simulated streaming offline.
+ * backend is connected (using the active `metrics[level].modelId`, which
+ * automatically points to newly quantized local models when created).
  */
 export async function runComparison(params: {
   prompt: string;
@@ -792,9 +947,10 @@ export async function runComparison(params: {
   if (backendConnected) {
     for (const level of ordered) {
       const spec = QUANT_LEVELS[level];
+      const activeModelId = metrics[level]?.modelId || spec.modelId;
       state[level] = {
         level,
-        modelId: spec.modelId,
+        modelId: activeModelId,
         content: '',
         isStreaming: false,
         isLive: true,
@@ -809,6 +965,7 @@ export async function runComparison(params: {
     for (const level of ordered) {
       if (signal?.aborted) break;
       const spec = QUANT_LEVELS[level];
+      const activeModelId = metrics[level]?.modelId || spec.modelId;
       const activeCitations: CitationRef[] =
         ragEnabled && ragSources.length > 0
           ? ragSources.slice(0, 3).map((src, idx) => ({
@@ -819,11 +976,11 @@ export async function runComparison(params: {
             }))
           : [];
 
-      onStatus?.(`Running real model: ${spec.modelId}...`);
+      onStatus?.(`Running real model: ${activeModelId}...`);
       state[level] = {
         ...state[level],
         isStreaming: true,
-        statusText: `Loading & running ${spec.modelId} on llama.cpp...`,
+        statusText: `Loading & running ${activeModelId} on llama.cpp...`,
       };
       onUpdate({ ...state });
 
@@ -835,7 +992,7 @@ export async function runComparison(params: {
           signal,
           body: JSON.stringify({
             prompt,
-            model_id: spec.modelId,
+            model_id: activeModelId,
             enable_tools: false,
             enable_speculative: false,
             use_sources: ragEnabled && ragSources.length > 0,
@@ -865,7 +1022,7 @@ export async function runComparison(params: {
 
         state[level] = {
           level,
-          modelId: data.model_id || spec.modelId,
+          modelId: data.model_id || activeModelId,
           content: data.text || '',
           isStreaming: false,
           isLive: true,
@@ -902,13 +1059,14 @@ export async function runComparison(params: {
 
   for (const level of ordered) {
     const spec = QUANT_LEVELS[level];
+    const activeModelId = metrics[level]?.modelId || spec.modelId;
     const built = buildMockResponse(level, prompt, ragEnabled, ragSources);
     const words = built.content.match(/\S+\s*/g) ?? [built.content];
     fullTexts.set(level, words);
     cursors.set(level, 0);
     state[level] = {
       level,
-      modelId: spec.modelId,
+      modelId: activeModelId,
       content: '',
       isStreaming: true,
       isLive: false,
@@ -1041,7 +1199,7 @@ export function getDemoPreset(): DemoPreset {
 }
 
 // ---------------------------------------------------------------------------
-// Export Helpers (.docx Word-compatible & .xlsx SpreadsheetML XML downloads)
+// Standalone Document Export Helpers (ONE document per model output, NO comparison)
 // ---------------------------------------------------------------------------
 
 function escapeHtml(text: string): string {
@@ -1082,7 +1240,11 @@ export function extractMarkdownTable(markdown: string): string[][] {
   return rows;
 }
 
-function markdownToSimpleHtml(markdown: string): string {
+function stripCitationMarkers(text: string): string {
+  return text.replace(/\s*\[\d+\]/g, '');
+}
+
+function markdownToDocumentHtml(markdown: string): string {
   const lines = markdown.split('\n');
   const htmlParts: string[] = [];
   let inTable = false;
@@ -1104,7 +1266,7 @@ function markdownToSimpleHtml(markdown: string): string {
   };
 
   for (const rawLine of lines) {
-    const line = rawLine.trim();
+    const line = stripCitationMarkers(rawLine.trim());
     if (!line) {
       closeList();
       closeTable();
@@ -1146,7 +1308,10 @@ function markdownToSimpleHtml(markdown: string): string {
 
     if (line.startsWith('### ')) {
       closeList();
-      htmlParts.push(`<h3 style="color:#1A73E8;margin:14px 0 6px;">${escapeHtml(line.slice(4))}</h3>`);
+      htmlParts.push(`<h2 style="color:#0F172A;margin:12px 0 6px;font-size:14pt;">${escapeHtml(line.slice(4))}</h2>`);
+    } else if (line.startsWith('## ')) {
+      closeList();
+      htmlParts.push(`<h1 style="color:#0F172A;margin:14px 0 8px;font-size:16pt;">${escapeHtml(line.slice(3))}</h1>`);
     } else if (line.startsWith('- ') || /^\d+\.\s+/.test(line)) {
       if (!inList) {
         htmlParts.push('<ul style="margin:6px 0 10px 18px;">');
@@ -1165,24 +1330,19 @@ function markdownToSimpleHtml(markdown: string): string {
   return htmlParts.join('\n');
 }
 
-function buildSpreadsheetXml(sheets: Array<{ name: string; rows: Array<Array<string | number>> }>): string {
-  const worksheetXml = sheets
-    .map((sheet) => {
-      const safeName = escapeXml(sheet.name.slice(0, 31));
-      const rowsXml = sheet.rows
-        .map((row, rowIdx) => {
-          const styleId = rowIdx === 0 ? ' ss:StyleID="Header"' : '';
-          const cellsXml = row
-            .map((cell) => {
-              const isNum = typeof cell === 'number' && Number.isFinite(cell);
-              const type = isNum ? 'Number' : 'String';
-              return `<Cell${styleId}><Data ss:Type="${type}">${escapeXml(String(cell))}</Data></Cell>`;
-            })
-            .join('');
-          return `<Row>${cellsXml}</Row>`;
+function buildSpreadsheetXml(sheetName: string, rows: Array<Array<string | number>>): string {
+  const safeName = escapeXml(sheetName.slice(0, 31) || 'Document');
+  const rowsXml = rows
+    .map((row, rowIdx) => {
+      const styleId = rowIdx === 0 ? ' ss:StyleID="Header"' : '';
+      const cellsXml = row
+        .map((cell) => {
+          const isNum = typeof cell === 'number' && Number.isFinite(cell);
+          const type = isNum ? 'Number' : 'String';
+          return `<Cell${styleId}><Data ss:Type="${type}">${escapeXml(String(cell))}</Data></Cell>`;
         })
         .join('');
-      return `<Worksheet ss:Name="${safeName}"><Table>${rowsXml}</Table></Worksheet>`;
+      return `<Row>${cellsXml}</Row>`;
     })
     .join('');
 
@@ -1197,11 +1357,11 @@ function buildSpreadsheetXml(sheets: Array<{ name: string; rows: Array<Array<str
    <Interior ss:Color="#E8F0FE" ss:Pattern="Solid"/>
   </Style>
  </Styles>
- ${worksheetXml}
+ <Worksheet ss:Name="${safeName}"><Table>${rowsXml}</Table></Worksheet>
 </Workbook>`;
 }
 
-function buildWordHtml(title: string, bodyHtml: string): string {
+function buildStandaloneWordHtml(title: string, bodyHtml: string): string {
   return `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office"
  xmlns:w="urn:schemas-microsoft-com:office:word"
@@ -1210,11 +1370,7 @@ function buildWordHtml(title: string, bodyHtml: string): string {
 <meta charset="utf-8" />
 <title>${escapeHtml(title)}</title>
 </head>
-<body style="font-family:Calibri,Arial,sans-serif;color:#0F172A;max-width:780px;margin:24px auto;">
-  <div style="border-bottom:2px solid #1A73E8;padding-bottom:8px;margin-bottom:16px;">
-    <h1 style="margin:0;color:#1A73E8;font-size:18pt;">${escapeHtml(title)}</h1>
-    <p style="margin:4px 0 0;color:#475569;font-size:9.5pt;">Generat cu RoQuant — Romanian-Aware Quantizer · ${escapeHtml(new Date().toLocaleString('ro-RO'))}</p>
-  </div>
+<body style="font-family:Calibri,Arial,sans-serif;color:#0F172A;max-width:780px;margin:28px auto;">
   ${bodyHtml}
 </body>
 </html>`;
@@ -1242,27 +1398,15 @@ function triggerBrowserDownload(filename: string, content: string, mimeType: str
   }, 500);
 }
 
-/** Exports a single quantization card output as a Word-compatible .docx file. */
-export async function exportCardToWord(
-  output: ModelComparisonOutput,
-  prompt: string,
-  ragSources: RagSource[],
-): Promise<string> {
-  const filename = `roquant-${output.modelId}-raport.docx`;
-  const sourcesHtml =
-    ragSources.length > 0 && output.citations.length > 0
-      ? `<h4 style="margin-top:16px;color:#334155;">Surse utilizate (RAG)</h4><ul>${output.citations
-          .map((c) => `<li><strong>[${c.index}] ${escapeHtml(c.sourceName)}</strong> — ${escapeHtml(c.excerpt)}</li>`)
-          .join('')}</ul>`
-      : '';
-
-  const html = buildWordHtml(
-    `RoQuant — Raport ${QUANT_LEVELS[output.level].label}`,
-    `<p style="background:#F1F4F9;padding:10px 12px;border-radius:8px;"><strong>Prompt:</strong> ${escapeHtml(prompt)}</p>
-     <p style="font-size:9.5pt;color:#475569;">Model: ${escapeHtml(output.modelId)} · Sursă: ${output.isLive ? 'Live llama.cpp' : 'Demo'} · Latență: ${output.latencyMs} ms · Viteză: ${output.tokensPerSec} t/s</p>
-     ${markdownToSimpleHtml(output.content)}
-     ${sourcesHtml}`,
-  );
+/**
+ * Generates a clean standalone Word (.docx) document directly from a single
+ * model's output (no prompt wrapper, no comparison metadata).
+ */
+export async function exportCardToWord(output: ModelComparisonOutput): Promise<string> {
+  const filename = `${output.modelId}.docx`;
+  const headingMatch = output.content.match(/^#{1,3}\s+(.+)$/m);
+  const docTitle = headingMatch ? stripCitationMarkers(headingMatch[1].trim()) : output.modelId;
+  const html = buildStandaloneWordHtml(docTitle, markdownToDocumentHtml(output.content));
 
   triggerBrowserDownload(
     filename,
@@ -1272,181 +1416,50 @@ export async function exportCardToWord(
   return filename;
 }
 
-/** Exports a single quantization card output (parsed table if present) as .xlsx. */
-export async function exportCardToExcel(
-  output: ModelComparisonOutput,
-  prompt: string,
-): Promise<string> {
-  const filename = `roquant-${output.modelId}-date.xlsx`;
+/**
+ * Generates a clean standalone Excel (.xlsx) workbook directly from a single
+ * model's output (only the extracted table or structured paragraphs).
+ */
+export async function exportCardToExcel(output: ModelComparisonOutput): Promise<string> {
+  const filename = `${output.modelId}.xlsx`;
   const tableRows = extractMarkdownTable(output.content);
-  const sheetRows: Array<Array<string | number>> =
+  const cleanRows: Array<Array<string | number>> =
     tableRows.length > 0
-      ? tableRows
+      ? tableRows.map((row) => row.map((cell) => stripCitationMarkers(cell)))
       : [
-          ['Câmp', 'Valoare'],
-          ['Model ID', output.modelId],
-          ['Nivel cuantizare', QUANT_LEVELS[output.level].label],
-          ['Prompt', prompt],
-          ['Latență (ms)', output.latencyMs],
-          ['Viteză (t/s)', output.tokensPerSec],
-          ['Răspuns', output.content.replace(/\n+/g, ' ').trim()],
+          ['Secțiune', 'Conținut'],
+          ...output.content
+            .split('\n')
+            .map((line) => stripCitationMarkers(line.trim()))
+            .filter((line) => line.length > 0)
+            .map((line, idx) => [idx + 1, line.replace(/^#{1,3}\s+/, '').replace(/\*\*/g, '')]),
         ];
-
-  const xml = buildSpreadsheetXml([
-    { name: output.level.slice(0, 31), rows: sheetRows },
-    {
-      name: 'Meta',
-      rows: [
-        ['Câmp', 'Valoare'],
-        ['Prompt', prompt],
-        ['Model ID', output.modelId],
-        ['Mod', output.isLive ? 'Live llama.cpp' : 'Demo'],
-        ['Latență (ms)', output.latencyMs],
-        ['Viteză (t/s)', output.tokensPerSec],
-      ],
-    },
-  ]);
 
   triggerBrowserDownload(
     filename,
-    xml,
+    buildSpreadsheetXml('Document', cleanRows),
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   );
   return filename;
 }
 
-/** Exports the full side-by-side comparison report (prompt, metrics, outputs, sources). */
-export async function exportComparisonReport(
+/**
+ * Generates one standalone `.docx` or `.xlsx` document for EACH completed
+ * model output (never bundles outputs into a comparison report).
+ */
+export async function exportAllOutputsAsDocuments(
   format: 'docx' | 'xlsx',
-  payload: {
-    modelName: string;
-    prompt: string;
-    selectedLevels: QuantLevelId[];
-    metrics: Record<QuantLevelId, QuantLevelMetrics>;
-    outputs: Partial<Record<QuantLevelId, ModelComparisonOutput>>;
-    ragSources: RagSource[];
-    ragEnabled: boolean;
-  },
-): Promise<string> {
-  const { modelName, prompt, selectedLevels, metrics, outputs, ragSources, ragEnabled } = payload;
-  const ordered = sortLevelsByOrder(selectedLevels);
-
-  if (format === 'docx') {
-    const filename = 'roquant-comparatie-raport.docx';
-    const metricRows = ordered
-      .map((lvl) => {
-        const m = metrics[lvl];
-        return `<tr><td>${escapeHtml(QUANT_LEVELS[lvl].label)}</td><td>${escapeHtml(m.sizeLabel)}</td><td>${m.reductionPct}%</td><td>${m.tokensPerSec} t/s</td><td>${m.memoryGb} GB</td><td>${escapeHtml(m.estQuantTimeShort)}</td><td>${m.romanianFluencyScore}/100</td></tr>`;
-      })
-      .join('');
-
-    const sectionsHtml = ordered
-      .map((lvl) => {
-        const out = outputs[lvl];
-        if (!out) return '';
-        return `<div style="margin-top:18px;padding-top:10px;border-top:1px solid #CBD5E1;">
-          <h2 style="margin:0 0 6px;color:#0F172A;font-size:13pt;">${escapeHtml(QUANT_LEVELS[lvl].label)} — ${escapeHtml(out.modelId)} (${out.latencyMs} ms · ${out.tokensPerSec} t/s)</h2>
-          ${markdownToSimpleHtml(out.content)}
-        </div>`;
-      })
-      .join('');
-
-    const sourcesHtml =
-      ragEnabled && ragSources.length > 0
-        ? `<div style="margin-top:18px;padding-top:10px;border-top:1px solid #CBD5E1;">
-            <h3 style="color:#1A73E8;">Surse RAG active</h3>
-            <ul>${ragSources.map((s) => `<li>${escapeHtml(s.name)} (${s.kind.toUpperCase()})</li>`).join('')}</ul>
-          </div>`
-        : '';
-
-    const html = buildWordHtml(
-      'RoQuant — Raport Comparativ Cuantizare Română',
-      `<p><strong>Model de referință:</strong> ${escapeHtml(modelName)}</p>
-       <p style="background:#F1F4F9;padding:10px 12px;border-radius:8px;"><strong>Prompt comparat:</strong> ${escapeHtml(prompt || '(Niciun prompt rulat încă)')}</p>
-       <h3 style="color:#1A73E8;">Metrici comparative</h3>
-       <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:9.5pt;">
-        <thead><tr style="background:#E8F0FE;"><th align="left">Nivel</th><th align="left">Dimensiune</th><th align="left">Reducere</th><th align="left">Viteză</th><th align="left">Memorie</th><th align="left">Timp cuant.</th><th align="left">Fluență RO</th></tr></thead>
-        <tbody>${metricRows}</tbody>
-       </table>
-       ${sectionsHtml}
-       ${sourcesHtml}`,
-    );
-
-    triggerBrowserDownload(
-      filename,
-      html,
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    );
-    return filename;
-  }
-
-  const filename = 'roquant-comparatie-date.xlsx';
-  const metricsSheet: Array<Array<string | number>> = [
-    [
-      'Nivel',
-      'Model ID',
-      'Dimensiune',
-      'Reducere (%)',
-      'Viteză (t/s)',
-      'Memorie (GB)',
-      'Timp cuantizare (est.)',
-      'Fluență RO (/100)',
-      'Latență (ms)',
-    ],
-    ...ordered.map((lvl) => {
-      const m = metrics[lvl];
-      return [
-        QUANT_LEVELS[lvl].label,
-        m.modelId,
-        m.sizeLabel,
-        m.reductionPct,
-        m.tokensPerSec,
-        m.memoryGb,
-        m.estQuantTimeShort,
-        m.romanianFluencyScore,
-        outputs[lvl]?.latencyMs ?? 0,
-      ];
-    }),
-  ];
-
-  const sheets: Array<{ name: string; rows: Array<Array<string | number>> }> = [
-    { name: 'Metrici', rows: metricsSheet },
-    {
-      name: 'Raspunsuri',
-      rows: [
-        ['Nivel', 'Model ID', 'Mod', 'Prompt', 'Răspuns'],
-        ...ordered.map((lvl) => [
-          QUANT_LEVELS[lvl].label,
-          metrics[lvl].modelId,
-          outputs[lvl]?.isLive ? 'Live' : 'Demo',
-          prompt,
-          (outputs[lvl]?.content ?? '').replace(/\n+/g, ' ').trim(),
-        ]),
-      ],
-    },
-  ];
-
-  for (const lvl of ordered) {
-    const table = outputs[lvl] ? extractMarkdownTable(outputs[lvl]!.content) : [];
-    if (table.length > 0) {
-      sheets.push({ name: `Tabel_${lvl}`.slice(0, 31), rows: table });
+  outputs: ModelComparisonOutput[],
+): Promise<string[]> {
+  const filenames: string[] = [];
+  for (let i = 0; i < outputs.length; i += 1) {
+    const out = outputs[i];
+    if (!out.content.trim()) continue;
+    const name = format === 'docx' ? await exportCardToWord(out) : await exportCardToExcel(out);
+    filenames.push(name);
+    if (i < outputs.length - 1) {
+      await wait(120);
     }
   }
-
-  if (ragEnabled && ragSources.length > 0) {
-    sheets.push({
-      name: 'Surse_RAG',
-      rows: [
-        ['Nume sursă', 'Tip', 'Fragmente', 'URL'],
-        ...ragSources.map((s) => [s.name, s.kind.toUpperCase(), s.chunkCount, s.url ?? '']),
-      ],
-    });
-  }
-
-  triggerBrowserDownload(
-    filename,
-    buildSpreadsheetXml(sheets),
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  );
-  return filename;
+  return filenames;
 }

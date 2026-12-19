@@ -21,6 +21,7 @@ import type {
   CalibrationConfig,
   ModelFileInfo,
   QuantLevelId,
+  QuantLevelMetrics,
   RagSource,
   RagSourceKind,
 } from '../api';
@@ -30,6 +31,7 @@ interface ConfigSidebarProps {
   status: AppStatus;
   backendConnected: boolean;
   modelFile: ModelFileInfo | null;
+  metrics: Record<QuantLevelId, QuantLevelMetrics> | null;
   onSelectModelFile: (file: ModelFileInfo | null) => void;
   calibration: CalibrationConfig;
   onChangeCalibration: (next: CalibrationConfig) => void;
@@ -58,6 +60,7 @@ export function ConfigSidebar({
   status,
   backendConnected,
   modelFile,
+  metrics,
   onSelectModelFile,
   calibration,
   onChangeCalibration,
@@ -97,13 +100,21 @@ export function ConfigSidebar({
     handleModelFile(event.dataTransfer.files?.[0]);
   };
 
-  const handleCalibrationFile = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleCalibrationFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    let text: string | undefined;
+    try {
+      const raw = await file.text();
+      text = raw.slice(0, 200_000);
+    } catch {
+      text = undefined;
+    }
     onChangeCalibration({
       mode: 'custom',
       customFileName: file.name,
       customFileSize: file.size,
+      customCorpusText: text,
     });
     event.target.value = '';
   };
@@ -400,12 +411,14 @@ export function ConfigSidebar({
           {QUANT_LEVEL_ORDER.map((id) => {
             const spec = QUANT_LEVELS[id];
             const active = selectedLevels.includes(id);
+            const estShort = metrics?.[id]?.estQuantTimeShort ?? spec.estQuantTimeShort;
+            const estDetail = metrics?.[id]?.estQuantTimeDetail ?? spec.estQuantTimeDetail;
             return (
               <button
                 key={id}
                 type="button"
                 aria-pressed={active}
-                title={spec.estQuantTimeDetail}
+                title={estDetail}
                 onClick={() => handleLevelClick(id)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                   active
@@ -420,7 +433,7 @@ export function ConfigSidebar({
                 )}
                 <span>{spec.label}</span>
                 <span className="tabular-nums rounded-full bg-white/75 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
-                  {spec.estQuantTimeShort}
+                  {estShort}
                 </span>
               </button>
             );

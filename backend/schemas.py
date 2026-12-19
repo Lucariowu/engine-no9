@@ -261,3 +261,32 @@ class SourceTextImportRequest(BaseModel):
 class SourceDeleteResponse(BaseModel):
     deleted: bool
     id: str
+
+
+# --- 12. Real Local GGUF Quantization (for uploaded/selected local models) ---
+
+
+class LocalQuantizeRequest(BaseModel):
+    filename: str
+    quant_levels: list[str]
+    calibration_mode: Literal["default", "custom"] = "default"
+    custom_corpus_text: str | None = None
+
+
+class LocalQuantizeResultItem(BaseModel):
+    level: str
+    model_id: str
+    file_path: str
+    size_mb: float
+    quant_type: str
+    elapsed_s: float
+
+
+class LocalQuantizeStatusResponse(BaseModel):
+    job_id: str
+    status: Literal["running", "completed", "failed"]
+    stage: str
+    progress_pct: int
+    base_model: str
+    results: list[LocalQuantizeResultItem] = Field(default_factory=list)
+    error: str | None = None

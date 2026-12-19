@@ -167,7 +167,7 @@ export function TopBar({
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-2 w-60 origin-top-right rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-200/80"
+                className="absolute right-0 mt-2 w-72 origin-top-right rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-200/80"
               >
                 <button
                   type="button"
@@ -182,7 +182,7 @@ export function TopBar({
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
                     <FileText className="h-4 w-4" />
                   </span>
-                  <span>Download Word (.docx)</span>
+                  <span>Generate Word (.docx) per output</span>
                 </button>
                 <button
                   type="button"
@@ -197,11 +197,11 @@ export function TopBar({
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
                     <FileSpreadsheet className="h-4 w-4" />
                   </span>
-                  <span>Download Excel (.xlsx)</span>
+                  <span>Generate Excel (.xlsx) per output</span>
                 </button>
                 {!canExport && (
                   <p className="px-3.5 pb-2 pt-1 text-xs text-slate-500">
-                    Load a preset or run quantization to export.
+                    Run a prompt first to generate documents from each output.
                   </p>
                 )}
               </div>

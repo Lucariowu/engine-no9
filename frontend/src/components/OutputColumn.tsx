@@ -15,6 +15,7 @@ import type { ModelComparisonOutput, QuantLevelId } from '../api';
 
 interface OutputColumnProps {
   level: QuantLevelId;
+  activeModelId?: string;
   output?: ModelComparisonOutput;
   ragEnabled: boolean;
   onSaveWord: (output: ModelComparisonOutput) => void;
@@ -172,6 +173,7 @@ function MarkdownOutput({ content, ragEnabled }: { content: string; ragEnabled: 
 
 export function OutputColumn({
   level,
+  activeModelId,
   output,
   ragEnabled,
   onSaveWord,
@@ -179,6 +181,7 @@ export function OutputColumn({
 }: OutputColumnProps) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const spec = QUANT_LEVELS[level];
+  const displayModelId = output?.modelId ?? activeModelId ?? spec.modelId;
   const hasContent = Boolean(output && output.content.trim().length > 0);
   const showCitations = Boolean(ragEnabled && output && output.citations.length > 0);
 
@@ -231,7 +234,7 @@ export function OutputColumn({
         </div>
 
         <p className="truncate font-mono text-[11px] font-medium text-slate-600">
-          {output?.modelId ?? spec.modelId} · {spec.description}
+          {displayModelId} · {spec.description}
         </p>
       </div>
 
@@ -259,7 +262,7 @@ export function OutputColumn({
           <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-[#F8F9FA] px-4 py-10 text-center">
             <Loader2 className="h-6 w-6 animate-spin text-[#1A73E8]" />
             <p className="text-xs font-semibold text-slate-700">
-              {output.statusText || `Running llama.cpp on ${spec.modelId}...`}
+              {output.statusText || `Running llama.cpp on ${displayModelId}...`}
             </p>
           </div>
         ) : (
