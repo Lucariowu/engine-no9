@@ -6,14 +6,13 @@ import { extractMarkdownTable } from '../api';
 describe('RoQuant single-page Material You app', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    // Default fetch stub simulates offline backend so demo tests are deterministic
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.reject(new Error('offline'))),
     );
   });
 
-  it('renders TopBar, collapsible ConfigSidebar, and Side-by-Side Comparison workspace', () => {
+  it('renders clean TopBar, ConfigSidebar, and Workspace without removed controls', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: 'RoQuant' })).toBeInTheDocument();
@@ -23,7 +22,14 @@ describe('RoQuant single-page Material You app', () => {
     expect(within(sidebar).getByRole('button', { name: /Quantize & Load/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Side-by-Side Comparison' })).toBeInTheDocument();
     expect(screen.getByText('Idle')).toBeInTheDocument();
-    expect(screen.getByText('Demo Mode')).toBeInTheDocument();
+
+    // Removed elements must not appear
+    expect(screen.queryByText('Live Backend')).not.toBeInTheDocument();
+    expect(screen.queryByText('Demo Mode')).not.toBeInTheDocument();
+    expect(screen.queryByText('Live · Local')).not.toBeInTheDocument();
+    expect(screen.queryByText('Local · Demo')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Load Demo Preset/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Export$/i })).not.toBeInTheDocument();
   });
 
   it('collapses and expands the configuration sidebar', () => {
@@ -34,32 +40,6 @@ describe('RoQuant single-page Material You app', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Show configuration sidebar/i }));
     expect(screen.getByRole('complementary', { name: 'Configuration sidebar' })).toBeInTheDocument();
-  });
-
-  it('loads demo preset with metrics, approximate quantization times, HTML tables, and RAG drawer', () => {
-    render(<App />);
-
-    fireEvent.click(screen.getAllByRole('button', { name: /Load Demo Preset/i })[0]);
-
-    expect(screen.getByText('Ready')).toBeInTheDocument();
-    expect(screen.getByText('Qwen2.5-7B-Instruct-F16.gguf')).toBeInTheDocument();
-    expect(screen.getByText('Codul_Fiscal_RM_2026.pdf')).toBeInTheDocument();
-
-    const metricsRegion = screen.getByRole('region', { name: 'Quantization metrics comparison' });
-    expect(within(metricsRegion).getByText(/Est\. ~2\.5 min/i)).toBeInTheDocument();
-    expect(within(metricsRegion).getByText(/Est\. ~3 min/i)).toBeInTheDocument();
-    expect(within(metricsRegion).getByText(/Est\. ~1\.5 min/i)).toBeInTheDocument();
-
-    // 3 output columns rendered with Markdown tables
-    const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
-    const tables = within(outputRegion).getAllByRole('table');
-    expect(tables.length).toBe(3);
-
-    // Collapsible Sources used drawer
-    const sourcesToggles = screen.getAllByRole('button', { name: /Sources used/i });
-    expect(sourcesToggles.length).toBe(3);
-    fireEvent.click(sourcesToggles[0]);
-    expect(screen.getByText(/Codul Fiscal al RM, Art. 96/i)).toBeInTheDocument();
   });
 
   it('enforces 2 to 3 quantization level selections and preserves sorted order', () => {
@@ -77,20 +57,20 @@ describe('RoQuant single-page Material You app', () => {
     expect(iq3_3b).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText(/maximum 3 niveluri/i)).toBeInTheDocument();
 
-    // Remove Q4_K_M, add IQ3_XXS · 3B RO, then re-add Q4_K_M after removing IQ2_M -> verify order
+    // Remove Q4_K_M, add IQ3_XXS · 3B RO -> 3 selected
     fireEvent.click(q4);
     expect(screen.getByText('2/3 selected')).toBeInTheDocument();
     fireEvent.click(iq3_3b);
     expect(iq3_3b).toHaveAttribute('aria-pressed', 'true');
 
-    // Cannot drop below 2
+    // Remove IQ3_XXS · 7B RO -> cannot drop below 2
     fireEvent.click(iq3_7b);
     fireEvent.click(iq3_3b);
     expect(iq3_3b).toHaveAttribute('aria-pressed', 'true');
     expect(iq2).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/cel puțin 2 niveluri/i)).toBeInTheDocument();
 
-    // Re-add IQ3_XXS · 7B RO -> should sort back BEFORE IQ3_XXS · 3B RO and IQ2_M
+    // Re-add IQ3_XXS · 7B RO -> sorted before IQ3_XXS · 3B RO and IQ2_M
     fireEvent.click(iq3_7b);
     const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
     const cards = within(outputRegion).getAllByRole('article');
@@ -100,7 +80,19 @@ describe('RoQuant single-page Material You app', () => {
     expect(cards[2]).toHaveAttribute('aria-label', 'IQ2_M · 3B Ultra output card');
   });
 
-  it('connects to live backend, runs POST /api/run sequentially, and shows real model outputs', async () => {
+  it('connects to live backend, runs POST /api/run sequentially, keeps single Download .gguf button, and exports per-card documents', async () => {
+    const createObjectURLMock = vi.fn(() => 'blob:roquant-mock');
+    const revokeObjectURLMock = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: createObjectURLMock,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: revokeObjectURLMock,
+    });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
     const runCalls: string[] = [];
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -145,7 +137,7 @@ describe('RoQuant single-page Material You app', () => {
           JSON.stringify({
             model_id: body.model_id,
             model_name: body.model_id,
-            text: `Răspuns real de la ${body.model_id}: TVA este 20%.`,
+            text: `| Taxa | Cota |\n| --- | --- |\n| TVA | 20% |`,
             ro_words_per_sec: 18.2,
             tokens_per_sec: 24.5,
             latency_ms: 1450,
@@ -163,7 +155,6 @@ describe('RoQuant single-page Material You app', () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText('Live Backend')).toBeInTheDocument();
       expect(screen.getByText('kb_moldova_official.txt')).toBeInTheDocument();
     });
 
@@ -172,30 +163,40 @@ describe('RoQuant single-page Material You app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run comparison prompt' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Răspuns real de la qwen25-7b-ro-q4km/i)).toBeInTheDocument();
-      expect(screen.getByText(/Răspuns real de la qwen25-7b-ro-dyn-iq3xxs/i)).toBeInTheDocument();
-      expect(screen.getByText(/Răspuns real de la qwen25-3b-ro-dyn-iq2m/i)).toBeInTheDocument();
+      expect(screen.getAllByText('Live').length).toBe(3);
     });
 
-    // Executed sequentially in precision order
     expect(runCalls).toEqual([
       'qwen25-7b-ro-q4km',
       'qwen25-7b-ro-dyn-iq3xxs',
       'qwen25-3b-ro-dyn-iq2m',
     ]);
-    expect(screen.getAllByText('Live').length).toBe(3);
     expect(screen.getAllByText('1450 ms').length).toBe(3);
     expect(screen.getAllByText('24.5 t/s').length).toBe(3);
 
-    // Download the quantized .gguf model directly from the card/metrics button
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    const downloadBtns = screen.getAllByRole('button', { name: /^Download \.gguf$/i });
-    expect(downloadBtns[0]).not.toBeDisabled();
-    fireEvent.click(downloadBtns[0]);
+    // Download .gguf lives ONLY in MetricsStrip, not duplicated in OutputColumn
+    const metricsRegion = screen.getByRole('region', { name: 'Quantization metrics comparison' });
+    const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
+    expect(within(metricsRegion).getAllByRole('button', { name: /^Download \.gguf$/i }).length).toBe(3);
+    expect(within(outputRegion).queryByRole('button', { name: /Download Model \(\.gguf\)/i })).not.toBeInTheDocument();
+
+    fireEvent.click(within(metricsRegion).getAllByRole('button', { name: /^Download \.gguf$/i })[0]);
     await waitFor(() => {
       expect(screen.getByText(/Downloading qwen25-7b-ro-q4km\.gguf/i)).toBeInTheDocument();
     });
-    expect(clickSpy).toHaveBeenCalledTimes(1);
+
+    // Per-card standalone Word and Excel exports
+    fireEvent.click(within(outputRegion).getAllByRole('button', { name: /Save as Word \(\.docx\)/i })[0]);
+    await waitFor(() => {
+      expect(screen.getByText(/Saved qwen25-7b-ro-q4km\.docx/i)).toBeInTheDocument();
+    });
+    fireEvent.click(within(outputRegion).getAllByRole('button', { name: /Export to Excel \(\.xlsx\)/i })[0]);
+    await waitFor(() => {
+      expect(screen.getByText(/Exported qwen25-7b-ro-q4km\.xlsx/i)).toBeInTheDocument();
+    });
+
+    expect(createObjectURLMock).toHaveBeenCalledTimes(2);
+    expect(clickSpy).toHaveBeenCalledTimes(3);
   });
 
   it('adds and removes RAG URL sources and toggles grounding switch', async () => {
@@ -218,46 +219,7 @@ describe('RoQuant single-page Material You app', () => {
     expect(screen.queryByText('www.legis.md/codul-fiscal')).not.toBeInTheDocument();
   });
 
-  it('triggers per-card Word/Excel exports and global TopBar export menu with toast feedback', async () => {
-    const createObjectURLMock = vi.fn(() => 'blob:roquant-mock');
-    const revokeObjectURLMock = vi.fn();
-    Object.defineProperty(URL, 'createObjectURL', {
-      configurable: true,
-      value: createObjectURLMock,
-    });
-    Object.defineProperty(URL, 'revokeObjectURL', {
-      configurable: true,
-      value: revokeObjectURLMock,
-    });
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-
-    render(<App />);
-    fireEvent.click(screen.getAllByRole('button', { name: /Load Demo Preset/i })[0]);
-
-    // Per-card Word export (standalone model document)
-    fireEvent.click(screen.getAllByRole('button', { name: /Save as Word \(\.docx\)/i })[0]);
-    await waitFor(() => {
-      expect(screen.getByText(/Saved qwen25-7b-ro-q4km\.docx/i)).toBeInTheDocument();
-    });
-
-    // Per-card Excel export (standalone model table)
-    fireEvent.click(screen.getAllByRole('button', { name: /Export to Excel \(\.xlsx\)/i })[0]);
-    await waitFor(() => {
-      expect(screen.getByText(/Exported qwen25-7b-ro-q4km\.xlsx/i)).toBeInTheDocument();
-    });
-
-    // Global TopBar Export dropdown generates ONE standalone Excel file per output (3 files, no comparison report)
-    fireEvent.click(screen.getByRole('button', { name: /^Export$/i }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Generate Excel \(\.xlsx\) per output/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/Generated 3 Excel \(\.xlsx\) documents/i)).toBeInTheDocument();
-    });
-
-    expect(createObjectURLMock).toHaveBeenCalledTimes(5);
-    expect(clickSpy).toHaveBeenCalledTimes(5);
-  });
-
-  it('updates metrics, quantization time estimates, and card model IDs when selecting a local model file', async () => {
+  it('updates metrics, quantization time estimates, and 0.5B labels when selecting a local model file', async () => {
     render(<App />);
 
     const fileInput = screen.getByLabelText('Upload base model file');

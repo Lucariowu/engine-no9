@@ -5,7 +5,6 @@ import {
   BookOpenCheck,
   ChevronDown,
   Clock,
-  Download,
   FileSpreadsheet,
   FileText,
   Gauge,
@@ -20,12 +19,10 @@ interface OutputColumnProps {
   activeModelId?: string;
   filePath?: string;
   isFreshlyQuantized?: boolean;
-  canDownloadModel?: boolean;
   output?: ModelComparisonOutput;
   ragEnabled: boolean;
   onSaveWord: (output: ModelComparisonOutput) => void;
   onSaveExcel: (output: ModelComparisonOutput) => void;
-  onDownloadModel?: (modelId: string) => void;
 }
 
 /** Renders inline bold (**...**) and citation pills ([1]) cleanly without dangerouslySetInnerHTML. */
@@ -183,12 +180,10 @@ export function OutputColumn({
   activeModelId,
   filePath,
   isFreshlyQuantized,
-  canDownloadModel = false,
   output,
   ragEnabled,
   onSaveWord,
   onSaveExcel,
-  onDownloadModel,
 }: OutputColumnProps) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const spec = QUANT_LEVELS[level];
@@ -359,19 +354,6 @@ export function OutputColumn({
           <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
           <span>Export to Excel (.xlsx)</span>
         </button>
-
-        {onDownloadModel && (
-          <button
-            type="button"
-            disabled={!canDownloadModel}
-            onClick={() => onDownloadModel(displayModelId)}
-            title={`Download ${displayModelId}.gguf`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F0FE] px-3 py-1.5 text-xs font-semibold text-[#174EA6] transition hover:bg-[#D2E3FC] disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Download Model (.gguf)</span>
-          </button>
-        )}
       </div>
     </article>
   );

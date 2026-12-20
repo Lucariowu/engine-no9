@@ -29,7 +29,6 @@ import type {
 interface ConfigSidebarProps {
   isOpen: boolean;
   status: AppStatus;
-  backendConnected: boolean;
   modelFile: ModelFileInfo | null;
   metrics: Record<QuantLevelId, QuantLevelMetrics> | null;
   onSelectModelFile: (file: ModelFileInfo | null) => void;
@@ -58,7 +57,6 @@ const RAG_CHIP_COLORS: Record<RagSourceKind, string> = {
 export function ConfigSidebar({
   isOpen,
   status,
-  backendConnected,
   modelFile,
   metrics,
   onSelectModelFile,
@@ -159,15 +157,6 @@ export function ConfigSidebar({
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-600">
           Configuration
         </h2>
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            backendConnected
-              ? 'bg-emerald-100 text-emerald-900'
-              : 'bg-white text-slate-600'
-          }`}
-        >
-          {backendConnected ? 'Live · Local' : 'Local · Demo'}
-        </span>
       </div>
 
       {/* 1. Model File */}

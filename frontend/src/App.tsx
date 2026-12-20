@@ -1,23 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import {
-  CheckCircle2,
-  Send,
-  Sparkles,
-  Wand2,
-} from 'lucide-react';
+import { CheckCircle2, Send, Wand2 } from 'lucide-react';
 import {
   SAMPLE_PROMPTS,
   addRagSource,
   buildEstimatedMetricsForFile,
   deleteRagSourceApi,
   downloadQuantizedModel,
-  exportAllOutputsAsDocuments,
   exportCardToExcel,
   exportCardToWord,
   fetchBackendSnapshot,
   formatBytes,
-  getDemoPreset,
   quantizeAndLoad,
   runComparison,
   sortLevelsByOrder,
@@ -35,6 +28,12 @@ import { ConfigSidebar } from './components/ConfigSidebar';
 import { MetricsStrip } from './components/MetricsStrip';
 import { OutputColumn } from './components/OutputColumn';
 import { TopBar } from './components/TopBar';
+
+const DEFAULT_BASE_MODEL: ModelFileInfo = {
+  name: 'Qwen2.5-7B-Instruct-F16.gguf',
+  sizeBytes: Math.round(14.2 * 1024 * 1024 * 1024),
+  extension: 'gguf',
+};
 
 export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -81,7 +80,7 @@ export function App() {
       setRagSources(snapshot.ragSources);
       setModelFile({
         name: 'Qwen2.5-7B / 3B Compiled Suite',
-        sizeBytes: Math.round(14.2 * 1024 * 1024 * 1024),
+        sizeBytes: DEFAULT_BASE_MODEL.sizeBytes,
         extension: 'gguf',
       });
       setHasCustomLocalModel(false);
@@ -173,11 +172,7 @@ export function App() {
   };
 
   const handleQuantizeAndLoad = async () => {
-    const activeModel = modelFile ?? {
-      name: 'Qwen2.5-7B-Instruct-F16.gguf',
-      sizeBytes: Math.round(14.2 * 1024 * 1024 * 1024),
-      extension: 'gguf',
-    };
+    const activeModel = modelFile ?? DEFAULT_BASE_MODEL;
     if (!modelFile) {
       setModelFile(activeModel);
     }
@@ -207,7 +202,7 @@ export function App() {
           ? `Quantized ${selectedLevels.length} model(s) from ${activeModel.name}`
           : backendConnected
             ? `Refreshed ${selectedLevels.length} compiled models from local backend`
-            : `Loaded ${selectedLevels.length} quantized variants (demo mode)`,
+            : `Loaded ${selectedLevels.length} quantized variants`,
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Local quantization failed.';
@@ -217,36 +212,15 @@ export function App() {
     }
   };
 
-  const handleLoadDemoPreset = () => {
-    streamAbortRef.current?.abort();
-    setIsGenerating(false);
-    setGeneratingStatus('');
-
-    const preset = getDemoPreset();
-    setModelFile(preset.modelFile);
-    setHasCustomLocalModel(false);
-    setCalibration(preset.calibration);
-    setRagEnabled(preset.ragEnabled);
-    setRagSources(preset.ragSources);
-    setSelectedLevels(preset.selectedLevels);
-    setMetrics(preset.metrics);
-    setPromptInput(preset.prompt);
-    setOutputs(preset.outputs);
-    setStatus('ready');
-    setStatusStage('');
-    showToast('Demo preset loaded — ready to generate documents!');
-  };
-
   const runPrompt = async (text: string) => {
     const prompt = text.trim();
     if (!prompt) return;
 
     let activeMetrics = metrics;
     if (!activeMetrics) {
-      const preset = getDemoPreset();
-      const activeModel = modelFile ?? preset.modelFile;
+      const activeModel = modelFile ?? DEFAULT_BASE_MODEL;
       if (!modelFile) setModelFile(activeModel);
-      activeMetrics = preset.metrics;
+      activeMetrics = buildEstimatedMetricsForFile(activeModel);
       setMetrics(activeMetrics);
       setStatus('ready');
     }
@@ -260,7 +234,7 @@ export function App() {
     setGeneratingStatus(
       backendConnected
         ? 'Starting sequential llama.cpp runs...'
-        : `Streaming demo responses across ${selectedLevels.join(', ')}...`,
+        : `Running across ${selectedLevels.join(', ')}...`,
     );
 
     await runComparison({
@@ -288,20 +262,6 @@ export function App() {
     void runPrompt(promptInput);
   };
 
-  const completedOutputs = selectedLevels
-    .map((lvl) => outputs[lvl])
-    .filter((item): item is ModelComparisonOutput =>
-      Boolean(item && item.content.trim().length > 0 && !item.isStreaming),
-    );
-
-  const handleExportDocuments = async (format: 'docx' | 'xlsx') => {
-    if (completedOutputs.length === 0) return;
-    const files = await exportAllOutputsAsDocuments(format, completedOutputs);
-    showToast(
-      `Generated ${files.length} ${format === 'docx' ? 'Word (.docx)' : 'Excel (.xlsx)'} document${files.length === 1 ? '' : 's'}`,
-    );
-  };
-
   const handleSaveCardWord = async (output: ModelComparisonOutput) => {
     const filename = await exportCardToWord(output);
     showToast(`Saved ${filename}`);
@@ -327,19 +287,14 @@ export function App() {
       <TopBar
         status={status}
         statusStage={statusStage}
-        backendConnected={backendConnected}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
-        onLoadDemo={handleLoadDemoPreset}
-        onExportComparison={(format) => void handleExportDocuments(format)}
-        canExport={completedOutputs.length > 0}
       />
 
       <main className="mx-auto flex max-w-[1680px] flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:items-start">
         <ConfigSidebar
           isOpen={sidebarOpen}
           status={status}
-          backendConnected={backendConnected}
           modelFile={modelFile}
           metrics={metrics}
           onSelectModelFile={handleSelectModelFile}
@@ -365,10 +320,8 @@ export function App() {
                 Side-by-Side Comparison
               </h2>
               <p className="text-sm text-slate-600">
-                {backendConnected
-                  ? hasCustomLocalModel
-                    ? `Local model selected (${modelFile?.name}). Click Quantize & Load to quantize it on your GPU, then run prompts.`
-                    : 'Connected to local FastAPI + llama.cpp backend — submitting a prompt runs your compiled models sequentially.'
+                {backendConnected && hasCustomLocalModel
+                  ? `Local model selected (${modelFile?.name}). Click Quantize & Load to quantize it on your GPU, then run prompts.`
                   : 'Compare Romanian fluency, speed, memory footprint, quantization time, and exportable outputs.'}
               </p>
             </div>
@@ -410,25 +363,17 @@ export function App() {
                   Gata pentru cuantizare locală
                 </span>
                 <h3 className="text-xl font-bold text-slate-900">
-                  Încarcă un model sau folosește datele demo instant
+                  Alege un model local pentru cuantizare
                 </h3>
                 <p className="text-sm leading-relaxed text-slate-600">
-                  Alege fișierul modelului și nivelurile de cuantizare din panoul stâng, apoi apasă{' '}
-                  <strong className="font-semibold text-slate-900">Quantize & Load</strong> — ori pornește backend-ul FastAPI pentru rulări live pe modelele din <code className="font-mono text-xs">artifacts/</code>.
+                  Selectează fișierul <code className="font-mono text-xs">.gguf</code> și nivelurile de cuantizare din panoul stâng, apoi apasă{' '}
+                  <strong className="font-semibold text-slate-900">Quantize & Load</strong> pentru a cuantiza și rula local.
                 </p>
-                <div className="mt-1 flex flex-wrap gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleLoadDemoPreset}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#1A73E8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1557B0]"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    Load Demo Preset
-                  </button>
+                <div className="mt-1">
                   <button
                     type="button"
                     onClick={() => void handleQuantizeAndLoad()}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#F1F4F9] px-5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-[#E2E8F0]"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#1A73E8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1557B0]"
                   >
                     Quantize & Load
                   </button>
@@ -489,12 +434,10 @@ export function App() {
                 activeModelId={metrics?.[level]?.modelId}
                 filePath={metrics?.[level]?.filePath}
                 isFreshlyQuantized={metrics?.[level]?.isFreshlyQuantized}
-                canDownloadModel={Boolean(backendConnected && metrics?.[level]?.existsOnDisk)}
                 output={outputs[level]}
                 ragEnabled={ragEnabled}
                 onSaveWord={(out) => void handleSaveCardWord(out)}
                 onSaveExcel={(out) => void handleSaveCardExcel(out)}
-                onDownloadModel={handleDownloadModel}
               />
             ))}
           </section>
