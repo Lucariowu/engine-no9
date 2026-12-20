@@ -1,5 +1,5 @@
-import { Clock, Download, Gauge, HardDrive, MemoryStick, Sparkles } from 'lucide-react';
-import { QUANT_LEVELS } from '../api';
+import { Download, Gauge, HardDrive, MemoryStick } from 'lucide-react';
+import { QUANT_LEVELS, formatRamMb } from '../api';
 import type { QuantLevelId, QuantLevelMetrics } from '../api';
 
 interface MetricsStripProps {
@@ -41,26 +41,17 @@ export function MetricsStrip({
                   <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
                   {m.displayLabel}
                 </span>
-                {m.isFreshlyQuantized && (
-                  <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                    New
+                {m.isFreshlyQuantized && m.quantizedInSec != null && (
+                  <span className="tabular-nums rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                    New · {m.quantizedInSec.toFixed(1)}s
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  title={m.estQuantTimeDetail}
-                  className="tabular-nums inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700"
-                >
-                  <Clock className="h-3 w-3 text-[#1A73E8]" />
-                  Est. {m.estQuantTimeShort}
+              {m.reductionPct != null && m.reductionPct > 0 && (
+                <span className="tabular-nums rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                  -{m.reductionPct}% size
                 </span>
-                {m.reductionPct > 0 && (
-                  <span className="tabular-nums rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                    -{m.reductionPct}% size
-                  </span>
-                )}
-              </div>
+              )}
             </div>
 
             <div className="grid grid-cols-3 gap-2">
@@ -70,7 +61,7 @@ export function MetricsStrip({
                   <span>Size</span>
                 </div>
                 <p className="tabular-nums mt-0.5 text-sm font-bold text-slate-900">
-                  {m.sizeLabel}
+                  {m.sizeLabel ?? 'Pending'}
                 </p>
               </div>
 
@@ -80,8 +71,14 @@ export function MetricsStrip({
                   <span>Speed</span>
                 </div>
                 <p className="tabular-nums mt-0.5 text-sm font-bold text-slate-900">
-                  {m.tokensPerSec}{' '}
-                  <span className="text-[11px] font-medium text-slate-500">t/s</span>
+                  {m.tokensPerSec != null ? (
+                    <>
+                      {m.tokensPerSec}{' '}
+                      <span className="text-[11px] font-medium text-slate-500">t/s</span>
+                    </>
+                  ) : (
+                    '—'
+                  )}
                 </p>
               </div>
 
@@ -91,28 +88,8 @@ export function MetricsStrip({
                   <span>RAM</span>
                 </div>
                 <p className="tabular-nums mt-0.5 text-sm font-bold text-slate-900">
-                  {m.memoryGb.toFixed(1)}{' '}
-                  <span className="text-[11px] font-medium text-slate-500">GB</span>
+                  {m.ramMb != null ? formatRamMb(m.ramMb) : '—'}
                 </p>
-              </div>
-            </div>
-
-            {/* Romanian Fluency Score progress bar */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span className={`inline-flex items-center gap-1 ${spec.pastelText}`}>
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Romanian Fluency Score
-                </span>
-                <span className="tabular-nums text-slate-900">
-                  {m.romanianFluencyScore}/100
-                </span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/85">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${spec.barColor}`}
-                  style={{ width: `${m.romanianFluencyScore}%` }}
-                />
               </div>
             </div>
 
@@ -124,7 +101,7 @@ export function MetricsStrip({
                 title={
                   canDownload && m.existsOnDisk
                     ? `Download ${m.modelId}.gguf`
-                    : 'Connect to live backend and quantize to download this .gguf model.'
+                    : 'Quantize this model first to download the .gguf file.'
                 }
                 className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${
                   m.isFreshlyQuantized

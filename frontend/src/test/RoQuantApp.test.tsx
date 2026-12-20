@@ -180,6 +180,14 @@ describe('RoQuant single-page Material You app', () => {
     expect(within(metricsRegion).getAllByRole('button', { name: /^Download \.gguf$/i }).length).toBe(3);
     expect(within(outputRegion).queryByRole('button', { name: /Download Model \(\.gguf\)/i })).not.toBeInTheDocument();
 
+    // No fake/estimated fluency score or Est. time badges
+    expect(screen.queryByText(/Romanian Fluency Score/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Est\./i)).not.toBeInTheDocument();
+
+    // Real measured speed and RAM from POST /api/run populate the top MetricsStrip cards
+    expect(within(metricsRegion).getAllByText(/24\.5/).length).toBe(3);
+    expect(within(metricsRegion).getAllByText('3.13 GB').length).toBe(3);
+
     fireEvent.click(within(metricsRegion).getAllByRole('button', { name: /^Download \.gguf$/i })[0]);
     await waitFor(() => {
       expect(screen.getByText(/Downloading qwen25-7b-ro-q4km\.gguf/i)).toBeInTheDocument();
@@ -236,8 +244,11 @@ describe('RoQuant single-page Material You app', () => {
     });
 
     const metricsRegion = screen.getByRole('region', { name: 'Quantization metrics comparison' });
-    expect(within(metricsRegion).getAllByText(/Est\. ~20s/i).length).toBe(2);
-    expect(within(metricsRegion).getByText(/Est\. ~15s/i)).toBeInTheDocument();
+    // Zero estimated metrics before real quantization runs
+    expect(within(metricsRegion).getAllByText('Pending').length).toBe(3);
+    expect(within(metricsRegion).getAllByText('—').length).toBe(6);
+    expect(within(metricsRegion).queryByText(/Romanian Fluency Score/i)).not.toBeInTheDocument();
+    expect(within(metricsRegion).queryByText(/Est\./i)).not.toBeInTheDocument();
     expect(within(metricsRegion).getByText('Q4_K_M · 0.5B')).toBeInTheDocument();
     expect(within(metricsRegion).getByText('IQ3_M · 0.5B')).toBeInTheDocument();
     expect(within(metricsRegion).getByText('IQ2_M · 0.5B')).toBeInTheDocument();

@@ -4,7 +4,7 @@ import { CheckCircle2, Send, Wand2 } from 'lucide-react';
 import {
   SAMPLE_PROMPTS,
   addRagSource,
-  buildEstimatedMetricsForFile,
+  buildPendingMetricsForFile,
   deleteRagSourceApi,
   downloadQuantizedModel,
   exportCardToExcel,
@@ -123,7 +123,7 @@ export function App() {
 
     setModelFile(file);
     setHasCustomLocalModel(true);
-    setMetrics(buildEstimatedMetricsForFile(file));
+    setMetrics(buildPendingMetricsForFile(file));
     setStatus('idle');
     showToast(
       `Selected ${file.name} (${formatBytes(file.sizeBytes)}) — click Quantize & Load to quantize locally.`,
@@ -220,7 +220,7 @@ export function App() {
     if (!activeMetrics) {
       const activeModel = modelFile ?? DEFAULT_BASE_MODEL;
       if (!modelFile) setModelFile(activeModel);
-      activeMetrics = buildEstimatedMetricsForFile(activeModel);
+      activeMetrics = buildPendingMetricsForFile(activeModel);
       setMetrics(activeMetrics);
       setStatus('ready');
     }
@@ -234,7 +234,7 @@ export function App() {
     setGeneratingStatus(
       backendConnected
         ? 'Starting sequential llama.cpp runs...'
-        : `Running across ${selectedLevels.join(', ')}...`,
+        : 'Backend not reachable.',
     );
 
     await runComparison({
@@ -246,6 +246,19 @@ export function App() {
       backendConnected,
       signal: controller.signal,
       onStatus: (msg) => setGeneratingStatus(msg),
+      onMeasured: (level, speedTps, ramMb) => {
+        setMetrics((prev) => {
+          if (!prev || !prev[level]) return prev;
+          return {
+            ...prev,
+            [level]: {
+              ...prev[level],
+              tokensPerSec: speedTps,
+              ramMb: ramMb ?? prev[level].ramMb,
+            },
+          };
+        });
+      },
       onUpdate: (nextOutputs) => {
         setOutputs((prev) => ({ ...prev, ...nextOutputs }));
       },

@@ -401,14 +401,11 @@ export function ConfigSidebar({
             const spec = QUANT_LEVELS[id];
             const active = selectedLevels.includes(id);
             const displayLabel = metrics?.[id]?.displayLabel ?? spec.label;
-            const estShort = metrics?.[id]?.estQuantTimeShort ?? spec.estQuantTimeShort;
-            const estDetail = metrics?.[id]?.estQuantTimeDetail ?? spec.estQuantTimeDetail;
             return (
               <button
                 key={id}
                 type="button"
                 aria-pressed={active}
-                title={estDetail}
                 onClick={() => handleLevelClick(id)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                   active
@@ -422,16 +419,13 @@ export function ConfigSidebar({
                   <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
                 )}
                 <span>{displayLabel}</span>
-                <span className="tabular-nums rounded-full bg-white/75 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
-                  {estShort}
-                </span>
               </button>
             );
           })}
         </div>
 
         <p className="text-xs text-slate-500">
-          {levelNotice ?? 'Alege 2 sau 3 niveluri (timp est. cuantizare pe RX 6800S).'}
+          {levelNotice ?? 'Alege 2 sau 3 niveluri pentru comparație paralelă.'}
         </p>
       </section>
 
