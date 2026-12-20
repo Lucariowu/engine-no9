@@ -16,7 +16,9 @@ export function MetricsStrip({
   onDownloadModel,
 }: MetricsStripProps) {
   const gridCols =
-    selectedLevels.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3';
+    selectedLevels.length >= 4
+      ? 'md:grid-cols-2 xl:grid-cols-4'
+      : 'md:grid-cols-3';
 
   return (
     <section
@@ -47,10 +49,17 @@ export function MetricsStrip({
                   </span>
                 )}
               </div>
-              {m.reductionPct != null && m.reductionPct > 0 && (
-                <span className="tabular-nums rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                  -{m.reductionPct}% size
+              {level === 'RAW' ? (
+                <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                  Initial
                 </span>
+              ) : (
+                m.reductionPct != null &&
+                m.reductionPct > 0 && (
+                  <span className="tabular-nums rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                    -{m.reductionPct}% size
+                  </span>
+                )
               )}
             </div>
 
@@ -93,7 +102,7 @@ export function MetricsStrip({
               </div>
             </div>
 
-            {onDownloadModel && (
+            {onDownloadModel && level !== 'RAW' && (
               <button
                 type="button"
                 disabled={!canDownload || !m.existsOnDisk}

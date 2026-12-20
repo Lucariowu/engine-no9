@@ -197,6 +197,26 @@ def test_run_single_reports_missing_gguf_gracefully() -> None:
     assert res.tool_calls == []
 
 
+def test_list_models_discovers_raw_gguf_in_work_dir(tmp_path: Path, monkeypatch) -> None:
+    artifacts_dir = tmp_path / "artifacts"
+    work_dir = tmp_path / "work"
+    artifacts_dir.mkdir()
+    work_dir.mkdir()
+    raw_gguf = work_dir / "base_05b_f16.gguf"
+    raw_gguf.write_bytes(b"GGUF")
+
+    monkeypatch.setattr(runtime, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(runtime, "ARTIFACTS_DIR", artifacts_dir)
+    monkeypatch.setattr(runtime, "load_benchmark_results", lambda: ({"models": []}, "empty"))
+
+    models = runtime.list_models()
+    assert len(models) == 1
+    assert models[0].id == "base_05b_f16"
+    assert models[0].file_path == "work/base_05b_f16.gguf"
+    assert models[0].calibration == "raw"
+    assert models[0].exists_on_disk is True
+
+
 def test_run_arena_executes_sequentially_and_stops_between_models(monkeypatch) -> None:
     events: list[str] = []
     mgr = runtime.LlamaServerManager()

@@ -16,7 +16,7 @@
  * speed (t/s), and RAM are populated strictly from real backend measurements.
  */
 
-export type QuantLevelId = 'Q4_K_M' | 'IQ3_XXS_7B' | 'IQ3_XXS_3B' | 'IQ2_M';
+export type QuantLevelId = 'RAW' | 'Q4_K_M' | 'IQ3_XXS_7B' | 'IQ3_XXS_3B' | 'IQ2_M';
 
 export type AppStatus = 'idle' | 'quantizing' | 'ready';
 
@@ -110,14 +110,34 @@ export interface BackendSnapshot {
   ragSources: RagSource[];
 }
 
-export const QUANT_LEVEL_ORDER: QuantLevelId[] = [
+export const SELECTABLE_QUANT_LEVELS: Array<Exclude<QuantLevelId, 'RAW'>> = [
   'Q4_K_M',
   'IQ3_XXS_7B',
   'IQ3_XXS_3B',
   'IQ2_M',
 ];
 
+export const QUANT_LEVEL_ORDER: QuantLevelId[] = [
+  'RAW',
+  ...SELECTABLE_QUANT_LEVELS,
+];
+
 export const QUANT_LEVELS: Record<QuantLevelId, QuantLevelSpec> = {
+  RAW: {
+    id: 'RAW',
+    modelId: 'qwen25-7b-q8_0',
+    label: 'Raw Initial · 7B',
+    shortLabel: 'Raw Initial',
+    description: 'Model inițial necuantizat',
+    fp16ReferenceGb: 7.54,
+    pastelBg: 'bg-slate-100',
+    pastelBgStrong: 'bg-slate-200',
+    pastelText: 'text-slate-900',
+    pastelRing: 'ring-slate-300',
+    barColor: 'bg-slate-700',
+    dotColor: 'bg-slate-700',
+    chipActive: 'bg-slate-200 text-slate-900 ring-2 ring-slate-400/70',
+  },
   Q4_K_M: {
     id: 'Q4_K_M',
     modelId: 'qwen25-7b-ro-q4km',
@@ -180,7 +200,7 @@ export const QUANT_LEVELS: Record<QuantLevelId, QuantLevelSpec> = {
   },
 };
 
-const CUSTOM_QUANT_LABELS: Record<QuantLevelId, string> = {
+const CUSTOM_QUANT_LABELS: Record<Exclude<QuantLevelId, 'RAW'>, string> = {
   Q4_K_M: 'Q4_K_M',
   IQ3_XXS_7B: 'IQ3_M',
   IQ3_XXS_3B: 'IQ3_XXS',
@@ -291,7 +311,21 @@ export function buildPendingMetricsForFile(
   const tag = inferModelTag(modelFile);
   const result = {} as Record<QuantLevelId, QuantLevelMetrics>;
 
-  for (const id of QUANT_LEVEL_ORDER) {
+  result.RAW = {
+    level: 'RAW',
+    modelId: modelFile.name.replace(/\.gguf$/i, '').toLowerCase(),
+    displayLabel: `Raw Initial · ${tag}`,
+    filePath: `work/${modelFile.name}`,
+    existsOnDisk: true,
+    isFreshlyQuantized: false,
+    sizeLabel: formatBytes(modelFile.sizeBytes),
+    reductionPct: null,
+    quantizedInSec: null,
+    tokensPerSec: null,
+    ramMb: null,
+  };
+
+  for (const id of SELECTABLE_QUANT_LEVELS) {
     const slugLevel = id.toLowerCase().replace(/[^a-z0-9_]+/g, '-');
     const modelId = `live-${stem}-${slugLevel}`;
     result[id] = {
@@ -404,22 +438,33 @@ export async function fetchBackendSnapshot(): Promise<BackendSnapshot> {
 
     for (const id of QUANT_LEVEL_ORDER) {
       const spec = QUANT_LEVELS[id];
-      const disk = modelsById.get(spec.modelId);
+      const disk =
+        id === 'RAW'
+          ? modelsById.get('qwen25-7b-q8_0') ?? modelsById.get('qwen25-3b-f16')
+          : modelsById.get(spec.modelId);
       const exists = Boolean(disk?.exists_on_disk);
       const sizeGb =
         exists && typeof disk?.size_mb === 'number' && disk.size_mb > 0
           ? Number((disk.size_mb / 1024).toFixed(2))
           : null;
       const reductionPct =
-        sizeGb != null
+        id !== 'RAW' && sizeGb != null
           ? Math.max(0, Math.round((1 - sizeGb / spec.fp16ReferenceGb) * 100))
           : null;
 
+      const resolvedModelId = disk?.id || spec.modelId;
+      const resolvedLabel =
+        id === 'RAW' && resolvedModelId.includes('3b')
+          ? 'Raw Initial · 3B'
+          : spec.label;
+
       metrics[id] = {
         level: id,
-        modelId: spec.modelId,
-        displayLabel: spec.label,
-        filePath: disk?.file_path || `artifacts/${spec.modelId}.gguf`,
+        modelId: resolvedModelId,
+        displayLabel: resolvedLabel,
+        filePath:
+          disk?.file_path ||
+          (id === 'RAW' ? `work/${resolvedModelId}.gguf` : `artifacts/${spec.modelId}.gguf`),
         existsOnDisk: exists,
         isFreshlyQuantized: false,
         sizeLabel: sizeGb != null ? formatSizeGb(sizeGb) : null,
@@ -494,13 +539,14 @@ export async function quantizeAndLoad(params: {
   } = params;
 
   if (backendConnected && isCustomLocalFile) {
+    const levelsToQuantize = quantLevels.filter((level) => level !== 'RAW');
     onProgress?.(`Starting local quantization for ${modelFile.name}...`);
     const startRes = await fetch('/api/quantize-local', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         filename: modelFile.name,
-        quant_levels: quantLevels,
+        quant_levels: levelsToQuantize,
         calibration_mode: calibration.mode,
         custom_corpus_text: calibration.customCorpusText ?? null,
       }),

@@ -129,6 +129,31 @@ def list_models() -> list[ModelEntry]:
             seen_ids.add(model_id)
             seen_paths.add(resolved)
 
+    # Discover raw base .gguf models placed directly in work/ for baseline comparison
+    work_dir = REPO_ROOT / "work"
+    if work_dir.is_dir():
+        for gguf in sorted(work_dir.glob("*.gguf")):
+            resolved = gguf.resolve()
+            if resolved in seen_paths:
+                continue
+            model_id = gguf.stem.lower()
+            if model_id in seen_ids:
+                continue
+            rel = str(gguf.relative_to(REPO_ROOT))
+            entries.append(
+                ModelEntry(
+                    id=model_id,
+                    name=gguf.stem,
+                    file_path=rel,
+                    size_mb=round(gguf.stat().st_size / (1024 * 1024), 2),
+                    calibration="raw",
+                    quant_type=_infer_quant_from_filename(gguf.stem),
+                    exists_on_disk=True,
+                )
+            )
+            seen_ids.add(model_id)
+            seen_paths.add(resolved)
+
     return entries
 
 

@@ -212,6 +212,8 @@ export function App() {
     }
   };
 
+  const activeColumns: QuantLevelId[] = ['RAW', ...selectedLevels];
+
   const runPrompt = async (text: string) => {
     const prompt = text.trim();
     if (!prompt) return;
@@ -239,7 +241,7 @@ export function App() {
 
     await runComparison({
       prompt,
-      quantLevels: selectedLevels,
+      quantLevels: activeColumns,
       metrics: activeMetrics,
       ragEnabled,
       ragSources,
@@ -291,8 +293,8 @@ export function App() {
   };
 
   const outputGridClass =
-    selectedLevels.length === 2
-      ? 'grid-cols-1 xl:grid-cols-2'
+    activeColumns.length >= 4
+      ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-4'
       : 'grid-cols-1 xl:grid-cols-3';
 
   return (
@@ -349,7 +351,7 @@ export function App() {
           {/* Metrics Strip or Playful Empty State */}
           {metrics ? (
             <MetricsStrip
-              selectedLevels={selectedLevels}
+              selectedLevels={activeColumns}
               metrics={metrics}
               canDownload={backendConnected}
               onDownloadModel={handleDownloadModel}
@@ -434,12 +436,12 @@ export function App() {
             </div>
           </section>
 
-          {/* Split Output Columns (2 or 3 cards, always ordered highest->most compact) */}
+          {/* Split Output Columns (Raw Initial + 2 or 3 quantized cards) */}
           <section
             aria-label="Model output columns"
             className={`grid gap-4 ${outputGridClass}`}
           >
-            {selectedLevels.map((level) => (
+            {activeColumns.map((level) => (
               <OutputColumn
                 key={level}
                 level={level}

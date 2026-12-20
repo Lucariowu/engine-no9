@@ -70,14 +70,15 @@ describe('RoQuant single-page Material You app', () => {
     expect(iq2).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/cel puțin 2 niveluri/i)).toBeInTheDocument();
 
-    // Re-add IQ3_XXS · 7B RO -> sorted before IQ3_XXS · 3B RO and IQ2_M
+    // Re-add IQ3_XXS · 7B RO -> RAW stays first, then sorted quantized levels (4 cards total)
     fireEvent.click(iq3_7b);
     const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
     const cards = within(outputRegion).getAllByRole('article');
-    expect(cards.length).toBe(3);
-    expect(cards[0]).toHaveAttribute('aria-label', 'IQ3_XXS · 7B RO output card');
-    expect(cards[1]).toHaveAttribute('aria-label', 'IQ3_XXS · 3B RO output card');
-    expect(cards[2]).toHaveAttribute('aria-label', 'IQ2_M · 3B Ultra output card');
+    expect(cards.length).toBe(4);
+    expect(cards[0]).toHaveAttribute('aria-label', 'Raw Initial · 7B output card');
+    expect(cards[1]).toHaveAttribute('aria-label', 'IQ3_XXS · 7B RO output card');
+    expect(cards[2]).toHaveAttribute('aria-label', 'IQ3_XXS · 3B RO output card');
+    expect(cards[3]).toHaveAttribute('aria-label', 'IQ2_M · 3B Ultra output card');
   });
 
   it('connects to live backend, runs POST /api/run sequentially, keeps single Download .gguf button, and exports per-card documents', async () => {
@@ -100,9 +101,10 @@ describe('RoQuant single-page Material You app', () => {
         return new Response(
           JSON.stringify({
             models: [
-              { id: 'qwen25-7b-ro-q4km', size_mb: 4466.13, exists_on_disk: true },
-              { id: 'qwen25-7b-ro-dyn-iq3xxs', size_mb: 3072.0, exists_on_disk: true },
-              { id: 'qwen25-3b-ro-dyn-iq2m', size_mb: 1314.34, exists_on_disk: true },
+              { id: 'qwen25-7b-q8_0', file_path: 'work/qwen25-7b-q8_0.gguf', size_mb: 7720.0, exists_on_disk: true },
+              { id: 'qwen25-7b-ro-q4km', file_path: 'artifacts/qwen25-7b-ro-q4km.gguf', size_mb: 4466.13, exists_on_disk: true },
+              { id: 'qwen25-7b-ro-dyn-iq3xxs', file_path: 'artifacts/qwen25-7b-ro-dyn-iq3xxs.gguf', size_mb: 3072.0, exists_on_disk: true },
+              { id: 'qwen25-3b-ro-dyn-iq2m', file_path: 'artifacts/qwen25-3b-ro-dyn-iq2m.gguf', size_mb: 1314.34, exists_on_disk: true },
             ],
           }),
           { status: 200 },
@@ -163,20 +165,22 @@ describe('RoQuant single-page Material You app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run comparison prompt' }));
 
     await waitFor(() => {
-      expect(screen.getAllByText('Live').length).toBe(3);
+      expect(screen.getAllByText('Live').length).toBe(4);
     });
 
     expect(runCalls).toEqual([
+      'qwen25-7b-q8_0',
       'qwen25-7b-ro-q4km',
       'qwen25-7b-ro-dyn-iq3xxs',
       'qwen25-3b-ro-dyn-iq2m',
     ]);
-    expect(screen.getAllByText('1450 ms').length).toBe(3);
-    expect(screen.getAllByText('24.5 t/s').length).toBe(3);
+    expect(screen.getAllByText('1450 ms').length).toBe(4);
+    expect(screen.getAllByText('24.5 t/s').length).toBe(4);
 
-    // Download .gguf lives ONLY in MetricsStrip, not duplicated in OutputColumn
+    // Download .gguf lives ONLY on the 3 quantized cards in MetricsStrip (not on RAW or OutputColumn)
     const metricsRegion = screen.getByRole('region', { name: 'Quantization metrics comparison' });
     const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
+    expect(within(metricsRegion).getByText('Initial')).toBeInTheDocument();
     expect(within(metricsRegion).getAllByRole('button', { name: /^Download \.gguf$/i }).length).toBe(3);
     expect(within(outputRegion).queryByRole('button', { name: /Download Model \(\.gguf\)/i })).not.toBeInTheDocument();
 
@@ -184,21 +188,21 @@ describe('RoQuant single-page Material You app', () => {
     expect(screen.queryByText(/Romanian Fluency Score/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Est\./i)).not.toBeInTheDocument();
 
-    // Real measured speed and RAM from POST /api/run populate the top MetricsStrip cards
-    expect(within(metricsRegion).getAllByText(/24\.5/).length).toBe(3);
-    expect(within(metricsRegion).getAllByText('3.13 GB').length).toBe(3);
+    // Real measured speed and RAM from POST /api/run populate all 4 top MetricsStrip cards
+    expect(within(metricsRegion).getAllByText(/24\.5/).length).toBe(4);
+    expect(within(metricsRegion).getAllByText('3.13 GB').length).toBe(4);
 
     fireEvent.click(within(metricsRegion).getAllByRole('button', { name: /^Download \.gguf$/i })[0]);
     await waitFor(() => {
       expect(screen.getByText(/Downloading qwen25-7b-ro-q4km\.gguf/i)).toBeInTheDocument();
     });
 
-    // Per-card standalone Word and Excel exports
-    fireEvent.click(within(outputRegion).getAllByRole('button', { name: /Save as Word \(\.docx\)/i })[0]);
+    // Per-card standalone Word and Excel exports (card index 0 is RAW, index 1 is Q4_K_M)
+    fireEvent.click(within(outputRegion).getAllByRole('button', { name: /Save as Word \(\.docx\)/i })[1]);
     await waitFor(() => {
       expect(screen.getByText(/Saved qwen25-7b-ro-q4km\.docx/i)).toBeInTheDocument();
     });
-    fireEvent.click(within(outputRegion).getAllByRole('button', { name: /Export to Excel \(\.xlsx\)/i })[0]);
+    fireEvent.click(within(outputRegion).getAllByRole('button', { name: /Export to Excel \(\.xlsx\)/i })[1]);
     await waitFor(() => {
       expect(screen.getByText(/Exported qwen25-7b-ro-q4km\.xlsx/i)).toBeInTheDocument();
     });
@@ -244,9 +248,11 @@ describe('RoQuant single-page Material You app', () => {
     });
 
     const metricsRegion = screen.getByRole('region', { name: 'Quantization metrics comparison' });
-    // Zero estimated metrics before real quantization runs
+    // RAW shows the real selected file size; quantized cards stay Pending until quantized
+    expect(within(metricsRegion).getByText('Raw Initial · 0.5B')).toBeInTheDocument();
+    expect(within(metricsRegion).getByText('949 MB')).toBeInTheDocument();
     expect(within(metricsRegion).getAllByText('Pending').length).toBe(3);
-    expect(within(metricsRegion).getAllByText('—').length).toBe(6);
+    expect(within(metricsRegion).getAllByText('—').length).toBe(8);
     expect(within(metricsRegion).queryByText(/Romanian Fluency Score/i)).not.toBeInTheDocument();
     expect(within(metricsRegion).queryByText(/Est\./i)).not.toBeInTheDocument();
     expect(within(metricsRegion).getByText('Q4_K_M · 0.5B')).toBeInTheDocument();
@@ -260,6 +266,8 @@ describe('RoQuant single-page Material You app', () => {
     expect(within(sidebar).getByText('IQ2_M · 0.5B')).toBeInTheDocument();
 
     const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
+    expect(within(outputRegion).getByText('Raw Initial · 0.5B')).toBeInTheDocument();
+    expect(within(outputRegion).getByText('work/smoke_qwen25_05b_f16.gguf')).toBeInTheDocument();
     expect(within(outputRegion).getByText('Q4_K_M · 0.5B')).toBeInTheDocument();
     expect(within(outputRegion).getByText('IQ3_M · 0.5B')).toBeInTheDocument();
     expect(within(outputRegion).getByText('IQ2_M · 0.5B')).toBeInTheDocument();

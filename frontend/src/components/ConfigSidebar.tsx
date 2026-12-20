@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import {
   QUANT_LEVELS,
-  QUANT_LEVEL_ORDER,
+  SELECTABLE_QUANT_LEVELS,
   formatBytes,
 } from '../api';
 import type {
@@ -397,7 +397,7 @@ export function ConfigSidebar({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {QUANT_LEVEL_ORDER.map((id) => {
+          {SELECTABLE_QUANT_LEVELS.map((id) => {
             const spec = QUANT_LEVELS[id];
             const active = selectedLevels.includes(id);
             const displayLabel = metrics?.[id]?.displayLabel ?? spec.label;
