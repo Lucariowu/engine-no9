@@ -1,13 +1,20 @@
-import { Clock, Gauge, HardDrive, MemoryStick, Sparkles } from 'lucide-react';
+import { Clock, Download, Gauge, HardDrive, MemoryStick, Sparkles } from 'lucide-react';
 import { QUANT_LEVELS } from '../api';
 import type { QuantLevelId, QuantLevelMetrics } from '../api';
 
 interface MetricsStripProps {
   selectedLevels: QuantLevelId[];
   metrics: Record<QuantLevelId, QuantLevelMetrics>;
+  canDownload?: boolean;
+  onDownloadModel?: (modelId: string) => void;
 }
 
-export function MetricsStrip({ selectedLevels, metrics }: MetricsStripProps) {
+export function MetricsStrip({
+  selectedLevels,
+  metrics,
+  canDownload = false,
+  onDownloadModel,
+}: MetricsStripProps) {
   const gridCols =
     selectedLevels.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3';
 
@@ -108,6 +115,27 @@ export function MetricsStrip({ selectedLevels, metrics }: MetricsStripProps) {
                 />
               </div>
             </div>
+
+            {onDownloadModel && (
+              <button
+                type="button"
+                disabled={!canDownload || !m.existsOnDisk}
+                onClick={() => onDownloadModel(m.modelId)}
+                title={
+                  canDownload && m.existsOnDisk
+                    ? `Download ${m.modelId}.gguf`
+                    : 'Connect to live backend and quantize to download this .gguf model.'
+                }
+                className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${
+                  m.isFreshlyQuantized
+                    ? 'bg-[#1A73E8] text-white shadow-sm hover:bg-[#1557B0]'
+                    : 'bg-white/90 text-slate-800 ring-1 ring-black/10 hover:bg-white'
+                }`}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download .gguf</span>
+              </button>
+            )}
           </div>
         );
       })}

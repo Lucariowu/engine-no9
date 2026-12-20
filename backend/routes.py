@@ -285,6 +285,38 @@ def get_models() -> ModelsResponse:
     return ModelsResponse(models=list_models())
 
 
+@router.get("/models/{model_id}/download")
+def download_model_gguf(model_id: str) -> FileResponse:
+    """Stream a compiled or freshly quantized .gguf artifact from artifacts/."""
+    safe_id = Path(model_id).name
+    if not safe_id or safe_id != model_id or "/" in model_id or "\\" in model_id:
+        raise HTTPException(status_code=400, detail="Invalid model ID.")
+
+    artifacts_root = ARTIFACTS_DIR.resolve()
+    resolved: Path | None = None
+
+    for entry in list_models():
+        if entry.id == safe_id and entry.exists_on_disk:
+            candidate = (REPO_ROOT / entry.file_path).resolve()
+            if candidate.is_file() and candidate.is_relative_to(artifacts_root):
+                resolved = candidate
+                break
+
+    if resolved is None:
+        direct = (artifacts_root / f"{safe_id}.gguf").resolve()
+        if direct.is_file() and direct.is_relative_to(artifacts_root):
+            resolved = direct
+
+    if resolved is None:
+        raise HTTPException(status_code=404, detail=f"Model '{safe_id}' not found on disk.")
+
+    return FileResponse(
+        path=str(resolved),
+        media_type="application/octet-stream",
+        filename=resolved.name,
+    )
+
+
 # --- 3. POST /api/hf/preflight ---
 
 

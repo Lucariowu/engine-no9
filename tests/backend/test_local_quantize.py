@@ -73,3 +73,23 @@ def test_quantize_local_runs_and_completes(tmp_path: Path, monkeypatch) -> None:
     assert status_data["results"][1]["quant_type"] == "IQ2_M"
     assert fake_quantizer.compute_imatrix.called
     assert fake_quantizer.quantize_model.call_count == 2
+
+
+def test_download_model_gguf_streams_file_and_404s_missing(tmp_path: Path, monkeypatch) -> None:
+    artifacts_dir = tmp_path / "artifacts"
+    artifacts_dir.mkdir()
+    gguf_file = artifacts_dir / "live-demo-q4km.gguf"
+    gguf_file.write_bytes(b"GGUF-BYTES-123")
+
+    monkeypatch.setattr(routes, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(routes, "ARTIFACTS_DIR", artifacts_dir)
+    monkeypatch.setattr(routes, "list_models", lambda: [])
+
+    client = TestClient(app)
+    ok = client.get("/api/models/live-demo-q4km/download")
+    assert ok.status_code == 200
+    assert ok.content == b"GGUF-BYTES-123"
+    assert "live-demo-q4km.gguf" in ok.headers.get("content-disposition", "")
+
+    missing = client.get("/api/models/nonexistent-gguf-id/download")
+    assert missing.status_code == 404

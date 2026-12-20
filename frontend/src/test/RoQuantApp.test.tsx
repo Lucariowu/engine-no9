@@ -186,6 +186,16 @@ describe('RoQuant single-page Material You app', () => {
     expect(screen.getAllByText('Live').length).toBe(3);
     expect(screen.getAllByText('1450 ms').length).toBe(3);
     expect(screen.getAllByText('24.5 t/s').length).toBe(3);
+
+    // Download the quantized .gguf model directly from the card/metrics button
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const downloadBtns = screen.getAllByRole('button', { name: /^Download \.gguf$/i });
+    expect(downloadBtns[0]).not.toBeDisabled();
+    fireEvent.click(downloadBtns[0]);
+    await waitFor(() => {
+      expect(screen.getByText(/Downloading qwen25-7b-ro-q4km\.gguf/i)).toBeInTheDocument();
+    });
+    expect(clickSpy).toHaveBeenCalledTimes(1);
   });
 
   it('adds and removes RAG URL sources and toggles grounding switch', async () => {

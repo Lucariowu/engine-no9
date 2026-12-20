@@ -1490,6 +1490,24 @@ export async function exportCardToExcel(output: ModelComparisonOutput): Promise<
   return filename;
 }
 
+export function getModelDownloadUrl(modelId: string): string {
+  return `/api/models/${encodeURIComponent(modelId)}/download`;
+}
+
+/** Triggers a direct browser download of a compiled/quantized `.gguf` file from the backend. */
+export function downloadQuantizedModel(modelId: string): string {
+  const filename = `${modelId}.gguf`;
+  if (typeof document === 'undefined') return filename;
+  const link = document.createElement('a');
+  link.href = getModelDownloadUrl(modelId);
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  return filename;
+}
+
 /**
  * Generates one standalone `.docx` or `.xlsx` document for EACH completed
  * model output (never bundles outputs into a comparison report).

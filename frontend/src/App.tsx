@@ -11,6 +11,7 @@ import {
   addRagSource,
   buildEstimatedMetricsForFile,
   deleteRagSourceApi,
+  downloadQuantizedModel,
   exportAllOutputsAsDocuments,
   exportCardToExcel,
   exportCardToWord,
@@ -311,6 +312,11 @@ export function App() {
     showToast(`Exported ${filename}`);
   };
 
+  const handleDownloadModel = (modelId: string) => {
+    const filename = downloadQuantizedModel(modelId);
+    showToast(`Downloading ${filename}`);
+  };
+
   const outputGridClass =
     selectedLevels.length === 2
       ? 'grid-cols-1 xl:grid-cols-2'
@@ -376,7 +382,12 @@ export function App() {
 
           {/* Metrics Strip or Playful Empty State */}
           {metrics ? (
-            <MetricsStrip selectedLevels={selectedLevels} metrics={metrics} />
+            <MetricsStrip
+              selectedLevels={selectedLevels}
+              metrics={metrics}
+              canDownload={backendConnected}
+              onDownloadModel={handleDownloadModel}
+            />
           ) : (
             <section className="relative overflow-hidden rounded-3xl bg-white px-6 py-8 ring-1 ring-slate-200/80">
               {/* Subtle playful geometric pastel shapes */}
@@ -478,10 +489,12 @@ export function App() {
                 activeModelId={metrics?.[level]?.modelId}
                 filePath={metrics?.[level]?.filePath}
                 isFreshlyQuantized={metrics?.[level]?.isFreshlyQuantized}
+                canDownloadModel={Boolean(backendConnected && metrics?.[level]?.existsOnDisk)}
                 output={outputs[level]}
                 ragEnabled={ragEnabled}
                 onSaveWord={(out) => void handleSaveCardWord(out)}
                 onSaveExcel={(out) => void handleSaveCardExcel(out)}
+                onDownloadModel={handleDownloadModel}
               />
             ))}
           </section>
