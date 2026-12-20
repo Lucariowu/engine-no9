@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent, FormEvent } from 'react';
 import {
   Check,
+  CloudDownload,
   Database,
   FileCode2,
   Link2,
@@ -32,6 +33,9 @@ interface ConfigSidebarProps {
   status: AppStatus;
   modelFile: ModelFileInfo | null;
   metrics: Record<QuantLevelId, QuantLevelMetrics> | null;
+  isPullingHf: boolean;
+  hfPullStage: string;
+  onPullHfModel: (repoId: string) => void;
   onSelectModelFile: (file: ModelFileInfo | null) => void;
   calibration: CalibrationConfig;
   onChangeCalibration: (next: CalibrationConfig) => void;
@@ -60,6 +64,9 @@ export function ConfigSidebar({
   status,
   modelFile,
   metrics,
+  isPullingHf,
+  hfPullStage,
+  onPullHfModel,
   onSelectModelFile,
   calibration,
   onChangeCalibration,
@@ -74,6 +81,8 @@ export function ConfigSidebar({
   onQuantizeAndLoad,
 }: ConfigSidebarProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [modelSourceMode, setModelSourceMode] = useState<'local' | 'hf'>('local');
+  const [hfRepoInput, setHfRepoInput] = useState('Qwen/Qwen2.5-0.5B-Instruct');
   const [urlInput, setUrlInput] = useState('');
   const [levelNotice, setLevelNotice] = useState<string | null>(null);
 
@@ -160,9 +169,35 @@ export function ConfigSidebar({
         </h2>
       </div>
 
-      {/* 1. Model File */}
+      {/* 1. Model File (Local or Hugging Face) */}
       <section className="space-y-2">
         <label className="block text-sm font-semibold text-slate-800">Model File</label>
+
+        <div className="grid grid-cols-2 rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-200/70">
+          <button
+            type="button"
+            onClick={() => setModelSourceMode('local')}
+            className={`rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
+              modelSourceMode === 'local'
+                ? 'bg-[#1A73E8] text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Local File
+          </button>
+          <button
+            type="button"
+            onClick={() => setModelSourceMode('hf')}
+            className={`rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${
+              modelSourceMode === 'hf'
+                ? 'bg-[#1A73E8] text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Hugging Face
+          </button>
+        </div>
+
         <input
           ref={modelInputRef}
           type="file"
@@ -174,6 +209,58 @@ export function ConfigSidebar({
           className="hidden"
           aria-label="Upload base model file"
         />
+
+        {modelSourceMode === 'hf' && (
+          <div className="space-y-2 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!hfRepoInput.trim() || isPullingHf) return;
+                onPullHfModel(hfRepoInput.trim());
+              }}
+              className="space-y-2"
+            >
+              <input
+                type="text"
+                value={hfRepoInput}
+                onChange={(e) => setHfRepoInput(e.target.value)}
+                placeholder="org/model-name"
+                aria-label="Hugging Face repository ID"
+                className="w-full rounded-full bg-[#F1F4F9] px-3.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1A73E8]/50"
+              />
+              <div className="flex flex-wrap gap-1">
+                {['Qwen/Qwen2.5-0.5B-Instruct', 'Qwen/Qwen2.5-3B-Instruct'].map((repo) => (
+                  <button
+                    key={repo}
+                    type="button"
+                    onClick={() => setHfRepoInput(repo)}
+                    className="rounded-full bg-[#F1F4F9] px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:bg-[#E8F0FE] hover:text-[#174EA6]"
+                  >
+                    {repo.split('/')[1]}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="submit"
+                disabled={!hfRepoInput.trim() || isPullingHf}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#1A73E8] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1557B0] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isPullingHf ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span className="truncate">{hfPullStage || 'Pulling...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <CloudDownload className="h-3.5 w-3.5" />
+                    <span>Pull Model</span>
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        )}
+
         {modelFile ? (
           <div className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/70">
             <div className="flex min-w-0 items-center gap-3">
@@ -199,36 +286,38 @@ export function ConfigSidebar({
             </button>
           </div>
         ) : (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => modelInputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
+          modelSourceMode === 'local' && (
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => modelInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  modelInputRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => {
                 e.preventDefault();
-                modelInputRef.current?.click();
-              }
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
-            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-5 text-center transition ${
-              isDragging
-                ? 'border-[#1A73E8] bg-[#E8F0FE]/70'
-                : 'border-slate-300 bg-white/80 hover:border-[#1A73E8]/60 hover:bg-white'
-            }`}
-          >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E8F0FE] text-[#1A73E8]">
-              <UploadCloud className="h-5 w-5" />
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-5 text-center transition ${
+                isDragging
+                  ? 'border-[#1A73E8] bg-[#E8F0FE]/70'
+                  : 'border-slate-300 bg-white/80 hover:border-[#1A73E8]/60 hover:bg-white'
+              }`}
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E8F0FE] text-[#1A73E8]">
+                <UploadCloud className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Drop model or browse</p>
+                <p className="text-xs text-slate-500">.gguf, .safetensors, .bin</p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-800">Drop model or browse</p>
-              <p className="text-xs text-slate-500">.gguf, .safetensors, .bin</p>
-            </div>
-          </div>
+          )
         )}
       </section>
 

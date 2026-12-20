@@ -118,6 +118,7 @@ describe('RoQuant single-page Material You app', () => {
             text: `Output from ${body.model_id}`,
             ro_words_per_sec: 19.0,
             tokens_per_sec: 22.0,
+            completion_tokens: 37,
             latency_ms: 1200,
             ram_mb: 3100,
             tool_calls: [],
@@ -160,6 +161,78 @@ describe('RoQuant single-page Material You app', () => {
       'qwen25-7b-ro-dyn-iq3xxs',
       'qwen25-7b-en-iq3xxs',
     ]);
+    // Token count pill displayed next to t/s
+    expect(screen.getAllByText('37 tok').length).toBe(4);
+  });
+
+  it('pulls a model from Hugging Face and generates an external API key with cURL snippet', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === '/api/models') {
+        return new Response(
+          JSON.stringify({
+            models: [
+              { id: 'qwen25-7b-q8_0', file_path: 'work/qwen25-7b-q8_0.gguf', size_mb: 7720.0, exists_on_disk: true },
+              { id: 'qwen25-7b-ro-q4km', file_path: 'artifacts/qwen25-7b-ro-q4km.gguf', size_mb: 4466.13, exists_on_disk: true },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/sources') {
+        return new Response(JSON.stringify({ sources: [] }), { status: 200 });
+      }
+      if (url === '/api/hf/pull') {
+        return new Response(
+          JSON.stringify({
+            job_id: 'hf1',
+            status: 'completed',
+            stage: 'Found cached base model: smoke_qwen25_05b_f16.gguf',
+            repo_id: 'Qwen/Qwen2.5-0.5B-Instruct',
+            filename: 'smoke_qwen25_05b_f16.gguf',
+            size_bytes: 949 * 1024 * 1024,
+          }),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/keys') {
+        return new Response(
+          JSON.stringify({
+            api_key: 'rq_live_testkey123456',
+            model_id: 'qwen25-7b-ro-q4km',
+            use_sources: false,
+            source_ids: [],
+            endpoint: '/api/v1/chat/completions',
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Raw Initial · 7B')).toBeInTheDocument();
+    });
+
+    // Feature 2: External API key panel
+    const getKeyBtns = screen.getAllByRole('button', { name: /Get API Key/i });
+    fireEvent.click(getKeyBtns[0]);
+    await waitFor(() => {
+      expect(screen.getByText('External API Access')).toBeInTheDocument();
+      expect(screen.getByText('rq_live_testkey123456')).toBeInTheDocument();
+      expect(screen.getByText(/\/api\/v1\/chat\/completions/i)).toBeInTheDocument();
+    });
+
+    // Feature 1: Pull model from Hugging Face
+    fireEvent.click(screen.getByRole('button', { name: 'Hugging Face' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pull Model' }));
+    await waitFor(() => {
+      expect(screen.getByText('smoke_qwen25_05b_f16.gguf')).toBeInTheDocument();
+      expect(screen.getAllByText('Raw Initial · 0.5B').length).toBeGreaterThanOrEqual(1);
+    });
   });
 
   it('connects to live backend, runs POST /api/run sequentially, keeps single Download .gguf button, and exports per-card documents', async () => {

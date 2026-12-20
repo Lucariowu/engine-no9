@@ -226,7 +226,7 @@ export function OutputColumn({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {output ? (
               <>
                 <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
@@ -237,6 +237,11 @@ export function OutputColumn({
                   <Gauge className="h-3 w-3 text-slate-500" />
                   {output.tokensPerSec} t/s
                 </span>
+                {output.completionTokens != null && output.completionTokens > 0 && (
+                  <span className="tabular-nums inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                    {output.completionTokens} tok
+                  </span>
+                )}
               </>
             ) : (
               <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-medium text-slate-500">

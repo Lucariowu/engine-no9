@@ -159,3 +159,73 @@ def test_quantize_local_supports_ro_and_en_baselines(tmp_path: Path, monkeypatch
         ("live_tiny_05b_f16_en.imatrix", "IQ3_XXS"),
     ]
     assert [r["level"] for r in status_data["results"]] == ["IQ3_XXS_3B", "EN_IQ3_XXS_3B"]
+
+
+def test_hf_pull_returns_cached_base_model(tmp_path: Path, monkeypatch) -> None:
+    work_dir = tmp_path / "work"
+    work_dir.mkdir()
+    cached = work_dir / "smoke_qwen25_05b_f16.gguf"
+    cached.write_bytes(b"GGUF" * 512)
+    monkeypatch.setattr(routes, "REPO_ROOT", tmp_path)
+
+    client = TestClient(app)
+    resp = client.post("/api/hf/pull", json={"repo_id": "Qwen/Qwen2.5-0.5B-Instruct"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "completed"
+    assert data["filename"] == "smoke_qwen25_05b_f16.gguf"
+    assert data["size_bytes"] == cached.stat().st_size
+
+
+def test_api_key_creation_and_external_chat_endpoint(monkeypatch) -> None:
+    from backend import runtime
+    from backend.schemas import ArenaResult
+
+    def fake_run_single(**kwargs):  # noqa: ANN003
+        return ArenaResult(
+            model_id=kwargs["model_id"],
+            model_name=kwargs["model_id"],
+            text="Răspuns extern API.",
+            ro_words_per_sec=20.0,
+            tokens_per_sec=25.0,
+            completion_tokens=42,
+            latency_ms=500,
+            ram_mb=1200.0,
+            tool_calls=[],
+            error=None,
+        )
+
+    monkeypatch.setattr(runtime.runtime_manager, "run_single", fake_run_single)
+
+    client = TestClient(app)
+    unauth = client.post(
+        "/api/v1/chat/completions",
+        json={"messages": [{"role": "user", "content": "Salut"}]},
+    )
+    assert unauth.status_code == 401
+
+    key_resp = client.post(
+        "/api/keys",
+        json={"model_id": "qwen25-7b-ro-q4km", "use_sources": False, "source_ids": []},
+    )
+    assert key_resp.status_code == 200
+    api_key = key_resp.json()["api_key"]
+    assert api_key.startswith("rq_live_")
+
+    bad = client.post(
+        "/api/v1/chat/completions",
+        headers={"Authorization": "Bearer rq_invalid"},
+        json={"messages": [{"role": "user", "content": "Salut"}]},
+    )
+    assert bad.status_code == 401
+
+    ok = client.post(
+        "/api/v1/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}"},
+        json={"messages": [{"role": "user", "content": "Care este cota TVA?"}]},
+    )
+    assert ok.status_code == 200
+    body = ok.json()
+    assert body["model"] == "qwen25-7b-ro-q4km"
+    assert body["choices"][0]["message"]["content"] == "Răspuns extern API."
+    assert body["usage"]["completion_tokens"] == 42

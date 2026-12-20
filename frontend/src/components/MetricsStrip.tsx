@@ -1,4 +1,4 @@
-import { Download, Gauge, HardDrive, MemoryStick } from 'lucide-react';
+import { Download, Gauge, HardDrive, KeyRound, MemoryStick } from 'lucide-react';
 import { QUANT_LEVELS, formatRamMb } from '../api';
 import type { QuantLevelId, QuantLevelMetrics } from '../api';
 
@@ -7,6 +7,7 @@ interface MetricsStripProps {
   metrics: Record<QuantLevelId, QuantLevelMetrics>;
   canDownload?: boolean;
   onDownloadModel?: (modelId: string) => void;
+  onGetApiKey?: (modelId: string) => void;
 }
 
 export function MetricsStrip({
@@ -14,6 +15,7 @@ export function MetricsStrip({
   metrics,
   canDownload = false,
   onDownloadModel,
+  onGetApiKey,
 }: MetricsStripProps) {
   const gridCols =
     selectedLevels.length >= 4
@@ -102,25 +104,41 @@ export function MetricsStrip({
               </div>
             </div>
 
-            {onDownloadModel && level !== 'RAW' && (
-              <button
-                type="button"
-                disabled={!canDownload || !m.existsOnDisk}
-                onClick={() => onDownloadModel(m.modelId)}
-                title={
-                  canDownload && m.existsOnDisk
-                    ? `Download ${m.modelId}.gguf`
-                    : 'Quantize this model first to download the .gguf file.'
-                }
-                className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${
-                  m.isFreshlyQuantized
-                    ? 'bg-[#1A73E8] text-white shadow-sm hover:bg-[#1557B0]'
-                    : 'bg-white/90 text-slate-800 ring-1 ring-black/10 hover:bg-white'
-                }`}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download .gguf</span>
-              </button>
+            {level !== 'RAW' && (onDownloadModel || onGetApiKey) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onDownloadModel && (
+                  <button
+                    type="button"
+                    disabled={!canDownload || !m.existsOnDisk}
+                    onClick={() => onDownloadModel(m.modelId)}
+                    title={
+                      canDownload && m.existsOnDisk
+                        ? `Download ${m.modelId}.gguf`
+                        : 'Quantize this model first to download the .gguf file.'
+                    }
+                    className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${
+                      m.isFreshlyQuantized
+                        ? 'bg-[#1A73E8] text-white shadow-sm hover:bg-[#1557B0]'
+                        : 'bg-white/90 text-slate-800 ring-1 ring-black/10 hover:bg-white'
+                    }`}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Download .gguf</span>
+                  </button>
+                )}
+                {onGetApiKey && (
+                  <button
+                    type="button"
+                    disabled={!m.existsOnDisk}
+                    onClick={() => onGetApiKey(m.modelId)}
+                    title={`Generate external API key + RAG endpoint for ${m.modelId}`}
+                    className="inline-flex items-center justify-center gap-1 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#174EA6] ring-1 ring-[#1A73E8]/25 transition hover:bg-[#E8F0FE] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    <span>Get API Key</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         );

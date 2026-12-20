@@ -516,11 +516,16 @@ class LlamaServerManager:
 
         ro_words_per_sec = round(words_count / gen_s, 2) if gen_s > 0 else 0.0
 
+        raw_completion_tokens = usage.get("completion_tokens") or timings.get("predicted_n") or 0
+        try:
+            completion_tokens = max(0, int(raw_completion_tokens))
+        except (TypeError, ValueError):
+            completion_tokens = 0
+
         tps = timings.get("predicted_per_second")
         if isinstance(tps, (int, float)) and tps > 0:
             tokens_per_sec = round(float(tps), 2)
         else:
-            completion_tokens = usage.get("completion_tokens", 0)
             tokens_per_sec = round(float(completion_tokens) / gen_s, 2) if completion_tokens and gen_s > 0 else 0.0
 
         measured_ram = ram_mb if ram_mb is not None else self.get_process_ram_mb()
@@ -531,6 +536,7 @@ class LlamaServerManager:
             text=text,
             ro_words_per_sec=ro_words_per_sec,
             tokens_per_sec=tokens_per_sec,
+            completion_tokens=completion_tokens,
             latency_ms=latency_ms,
             ram_mb=measured_ram,
             tool_calls=tool_calls,

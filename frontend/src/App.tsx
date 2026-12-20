@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { CheckCircle2, Send, Wand2 } from 'lucide-react';
+import { CheckCircle2, Copy, KeyRound, Send, Wand2, X } from 'lucide-react';
 import {
   SAMPLE_PROMPTS,
   addRagSource,
   buildPendingMetricsForFile,
+  createModelApiKey,
   deleteRagSourceApi,
   downloadQuantizedModel,
   exportCardToExcel,
   exportCardToWord,
   fetchBackendSnapshot,
   formatBytes,
+  pullHuggingFaceModel,
   quantizeAndLoad,
   runComparison,
   sortLevelsByOrder,
 } from './api';
 import type {
+  ApiKeyInfo,
   AppStatus,
   CalibrationConfig,
   ModelComparisonOutput,
@@ -59,6 +62,9 @@ export function App() {
   const [generatingStatus, setGeneratingStatus] = useState('');
 
   const [toast, setToast] = useState<string | null>(null);
+  const [isPullingHf, setIsPullingHf] = useState(false);
+  const [hfPullStage, setHfPullStage] = useState('');
+  const [activeApiKey, setActiveApiKey] = useState<ApiKeyInfo | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const streamAbortRef = useRef<AbortController | null>(null);
 
@@ -292,6 +298,42 @@ export function App() {
     showToast(`Downloading ${filename}`);
   };
 
+  const handlePullHfModel = async (repoId: string) => {
+    setIsPullingHf(true);
+    setHfPullStage(`Requesting ${repoId}...`);
+    try {
+      const pulled = await pullHuggingFaceModel(repoId, (stage) => setHfPullStage(stage));
+      handleSelectModelFile(pulled);
+      showToast(`Pulled ${pulled.name} from Hugging Face`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Hugging Face pull failed.';
+      showToast(`HF pull error: ${message}`);
+    } finally {
+      setIsPullingHf(false);
+      setHfPullStage('');
+    }
+  };
+
+  const handleGetApiKey = async (modelId: string) => {
+    const info = await createModelApiKey({
+      modelId,
+      useSources: ragEnabled && ragSources.length > 0,
+      sourceIds: ragEnabled ? ragSources.map((s) => s.id) : [],
+      backendConnected,
+    });
+    setActiveApiKey(info);
+    showToast(`API key generated for ${info.modelId}`);
+  };
+
+  const copyToClipboard = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`${label} copied to clipboard`);
+    } catch {
+      showToast(`Ready to copy ${label}`);
+    }
+  };
+
   const outputGridClass =
     activeColumns.length >= 4
       ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-4'
@@ -312,6 +354,9 @@ export function App() {
           status={status}
           modelFile={modelFile}
           metrics={metrics}
+          isPullingHf={isPullingHf}
+          hfPullStage={hfPullStage}
+          onPullHfModel={(repoId) => void handlePullHfModel(repoId)}
           onSelectModelFile={handleSelectModelFile}
           calibration={calibration}
           onChangeCalibration={setCalibration}
@@ -355,6 +400,7 @@ export function App() {
               metrics={metrics}
               canDownload={backendConnected}
               onDownloadModel={handleDownloadModel}
+              onGetApiKey={(modelId) => void handleGetApiKey(modelId)}
             />
           ) : (
             <section className="relative overflow-hidden rounded-3xl bg-white px-6 py-8 ring-1 ring-slate-200/80">
@@ -396,6 +442,82 @@ export function App() {
               </div>
             </section>
           )}
+
+          {activeApiKey && (() => {
+            const origin =
+              typeof window !== 'undefined' && window.location?.origin
+                ? window.location.origin
+                : 'http://127.0.0.1:8000';
+            const curlSnippet = `curl -X POST ${origin}${activeApiKey.endpoint} \\\n  -H "Authorization: Bearer ${activeApiKey.apiKey}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model":"${activeApiKey.modelId}","messages":[{"role":"user","content":"Care este cota TVA în Moldova?"}]}'`;
+
+            return (
+              <section
+                aria-label="External API access"
+                className="rounded-3xl bg-[#E8F0FE]/70 p-4 ring-1 ring-[#1A73E8]/20 sm:p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-2xl bg-[#1A73E8] text-white">
+                      <KeyRound className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">
+                        External API Access
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        Model: <code className="font-mono font-semibold text-slate-800">{activeApiKey.modelId}</code>
+                        {' · '}
+                        {activeApiKey.useSources
+                          ? `RAG enabled (${activeApiKey.sourceIds.length || ragSources.length} source${(activeApiKey.sourceIds.length || ragSources.length) === 1 ? '' : 's'})`
+                          : 'RAG disabled'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveApiKey(null)}
+                    aria-label="Close API key panel"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-slate-500 transition hover:bg-white hover:text-slate-800"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-slate-200/80">
+                  <code className="flex-1 truncate font-mono text-xs font-semibold text-slate-900">
+                    {activeApiKey.apiKey}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void copyToClipboard(activeApiKey.apiKey, 'API key')}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#E8F0FE] px-3 py-1 text-xs font-semibold text-[#174EA6] transition hover:bg-[#D2E3FC]"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Key
+                  </button>
+                </div>
+
+                <div className="mt-2.5 rounded-2xl bg-slate-900 p-3.5 text-slate-100">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                      OpenAI-Compatible cURL
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void copyToClipboard(curlSnippet, 'cURL command')}
+                      className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white transition hover:bg-white/20"
+                    >
+                      <Copy className="h-3 w-3" />
+                      Copy cURL
+                    </button>
+                  </div>
+                  <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-emerald-200">
+                    {curlSnippet}
+                  </pre>
+                </div>
+              </section>
+            );
+          })()}
 
           {/* Shared Prompt Bar + Sample Romanian Prompt Chips */}
           <section className="space-y-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80 sm:p-5">

@@ -101,8 +101,17 @@ export interface ModelComparisonOutput {
   error?: string;
   latencyMs: number;
   tokensPerSec: number;
+  completionTokens?: number;
   ramMb?: number;
   citations: CitationRef[];
+}
+
+export interface ApiKeyInfo {
+  apiKey: string;
+  modelId: string;
+  useSources: boolean;
+  sourceIds: string[];
+  endpoint: string;
 }
 
 export interface SamplePrompt {
@@ -451,8 +460,19 @@ interface BackendSingleRunResult {
   text: string;
   ro_words_per_sec: number;
   tokens_per_sec: number;
+  completion_tokens?: number;
   latency_ms: number;
   ram_mb: number;
+  error?: string | null;
+}
+
+interface HFPullStatusResponse {
+  job_id: string;
+  status: 'running' | 'completed' | 'failed';
+  stage: string;
+  repo_id: string;
+  filename?: string | null;
+  size_bytes?: number | null;
   error?: string | null;
 }
 
@@ -912,6 +932,7 @@ export async function runComparison(params: {
         error: data.error || undefined,
         latencyMs: data.latency_ms || Date.now() - startedAt,
         tokensPerSec: speed,
+        completionTokens: data.completion_tokens ?? 0,
         ramMb: data.ram_mb || undefined,
         citations: activeCitations,
       };
@@ -1193,4 +1214,107 @@ export function downloadQuantizedModel(modelId: string): string {
   link.click();
   document.body.removeChild(link);
   return filename;
+}
+
+/**
+ * Pulls an open-weight model from Hugging Face via `POST /api/hf/pull` and
+ * polls until converted (or returns instantly if already cached in `work/`).
+ */
+export async function pullHuggingFaceModel(
+  repoId: string,
+  onProgress?: (stage: string) => void,
+): Promise<ModelFileInfo> {
+  const trimmed = repoId.trim();
+  onProgress?.(`Requesting ${trimmed}...`);
+  const startRes = await fetch('/api/hf/pull', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ repo_id: trimmed }),
+  });
+  if (!startRes.ok) {
+    let detail = `HTTP ${startRes.status}`;
+    try {
+      const errBody = (await startRes.json()) as { detail?: string };
+      if (errBody.detail) detail = errBody.detail;
+    } catch {
+      // keep status
+    }
+    throw new Error(detail);
+  }
+
+  let job = (await startRes.json()) as HFPullStatusResponse;
+  onProgress?.(job.stage);
+
+  while (job.status === 'running') {
+    await wait(800);
+    const pollRes = await fetch(`/api/hf/pull/${encodeURIComponent(job.job_id)}`);
+    if (!pollRes.ok) {
+      throw new Error(`Failed polling Hugging Face pull (HTTP ${pollRes.status})`);
+    }
+    job = (await pollRes.json()) as HFPullStatusResponse;
+    onProgress?.(job.stage);
+  }
+
+  if (job.status === 'failed' || !job.filename) {
+    throw new Error(job.error || 'Failed pulling model from Hugging Face.');
+  }
+
+  const ext = job.filename.split('.').pop()?.toLowerCase() ?? 'gguf';
+  return {
+    name: job.filename,
+    sizeBytes: job.size_bytes ?? 0,
+    extension: ext,
+  };
+}
+
+/**
+ * Issues an external API key bound to a quantized model and current RAG sources.
+ * Calls `POST /api/keys` when backend is connected, or generates a visual
+ * preview key when offline.
+ */
+export async function createModelApiKey(params: {
+  modelId: string;
+  useSources: boolean;
+  sourceIds: string[];
+  backendConnected: boolean;
+}): Promise<ApiKeyInfo> {
+  const { modelId, useSources, sourceIds, backendConnected } = params;
+  if (backendConnected) {
+    const res = await fetch('/api/keys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model_id: modelId,
+        use_sources: useSources,
+        source_ids: sourceIds,
+      }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as {
+        api_key: string;
+        model_id: string;
+        use_sources: boolean;
+        source_ids?: string[];
+        endpoint: string;
+      };
+      return {
+        apiKey: data.api_key,
+        modelId: data.model_id,
+        useSources: data.use_sources,
+        sourceIds: data.source_ids ?? sourceIds,
+        endpoint: data.endpoint,
+      };
+    }
+  }
+
+  const randomHex = Array.from({ length: 24 }, () =>
+    Math.floor(Math.random() * 16).toString(16),
+  ).join('');
+  return {
+    apiKey: `rq_live_${randomHex}`,
+    modelId,
+    useSources,
+    sourceIds,
+    endpoint: '/api/v1/chat/completions',
+  };
 }

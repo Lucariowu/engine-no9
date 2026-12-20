@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import secrets
 import threading
 import time
 import uuid
@@ -11,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import psutil
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from backend.config import ARTIFACTS_DIR, REPO_ROOT
@@ -19,6 +20,8 @@ from backend.fallbacks import load_benchmark_results, load_layer_sensitivity
 from backend.jobs import compile_job_manager
 from backend.runtime import count_romanian_words, list_models, runtime_manager
 from backend.schemas import (
+    ApiKeyCreateRequest,
+    ApiKeyCreateResponse,
     ArenaResult,
     ArenaRunRequest,
     ArenaRunResponse,
@@ -27,8 +30,11 @@ from backend.schemas import (
     CompileStartResponse,
     CompileStatusResponse,
     EstQuantGB,
+    ExternalChatRequest,
     HFPreflightRequest,
     HFPreflightResponse,
+    HFPullRequest,
+    HFPullStatusResponse,
     LocalQuantizeRequest,
     LocalQuantizeResultItem,
     LocalQuantizeStatusResponse,
@@ -691,3 +697,202 @@ def get_quantize_local_status(job_id: str) -> LocalQuantizeStatusResponse:
     if status is None:
         raise HTTPException(status_code=404, detail=f"Quantization job '{job_id}' not found.")
     return status
+
+
+# --- 13. POST /api/hf/pull & GET /api/hf/pull/{job_id} ---
+
+_HF_PULL_LOCK = threading.Lock()
+_HF_PULL_JOBS: dict[str, HFPullStatusResponse] = {}
+_HF_CACHED_MAP: dict[str, str] = {
+    "qwen/qwen2.5-0.5b-instruct": "smoke_qwen25_05b_f16.gguf",
+    "qwen/qwen2.5-3b-instruct": "qwen25-3b-f16.gguf",
+    "qwen/qwen2.5-7b-instruct": "qwen25-7b-q8_0.gguf",
+}
+
+
+def _update_hf_pull_job(job_id: str, **updates: Any) -> None:
+    with _HF_PULL_LOCK:
+        current = _HF_PULL_JOBS.get(job_id)
+        if current is None:
+            return
+        _HF_PULL_JOBS[job_id] = current.model_copy(update=updates)
+
+
+def _run_hf_pull_worker(job_id: str, repo_id: str, out_path: Path) -> None:
+    try:
+        from forge import quantizer as forge_quantizer  # type: ignore[import-not-found]
+
+        _update_hf_pull_job(job_id, stage=f"Pulling & converting {repo_id}...")
+        result_path = Path(
+            forge_quantizer.pull_and_convert_hf(
+                repo_id=repo_id,
+                out_path=out_path,
+                outtype="f16",
+                log_cb=lambda msg: _update_hf_pull_job(job_id, stage=str(msg)[:120]),
+            )
+        )
+        size_bytes = result_path.stat().st_size if result_path.is_file() else 0
+        _update_hf_pull_job(
+            job_id,
+            status="completed",
+            stage=f"Ready: {result_path.name}",
+            filename=result_path.name,
+            size_bytes=size_bytes,
+        )
+    except Exception as exc:  # noqa: BLE001 — report pull failure cleanly
+        logger.exception("HF pull job %s failed for %s", job_id, repo_id)
+        _update_hf_pull_job(
+            job_id,
+            status="failed",
+            stage="Pull failed",
+            error=str(exc),
+        )
+
+
+@router.post("/hf/pull", response_model=HFPullStatusResponse)
+def post_hf_pull(req: HFPullRequest) -> HFPullStatusResponse:
+    repo_id = req.repo_id.strip()
+    if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", repo_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Hugging Face repo ID. Expected format: org/model-name",
+        )
+
+    work_dir = REPO_ROOT / "work"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    job_id = uuid.uuid4().hex[:10]
+
+    cached_name = _HF_CACHED_MAP.get(repo_id.lower())
+    if cached_name:
+        cached_path = work_dir / cached_name
+        if cached_path.is_file():
+            status = HFPullStatusResponse(
+                job_id=job_id,
+                status="completed",
+                stage=f"Found cached base model: {cached_path.name}",
+                repo_id=repo_id,
+                filename=cached_path.name,
+                size_bytes=cached_path.stat().st_size,
+            )
+            with _HF_PULL_LOCK:
+                _HF_PULL_JOBS[job_id] = status
+            return status
+
+    slug = re.sub(r"[^a-z0-9._-]+", "-", repo_id.lower().replace("/", "-")).strip("-") or "hf-model"
+    out_path = work_dir / f"{slug}-f16.gguf"
+    if out_path.is_file() and out_path.stat().st_size > 1_000_000:
+        status = HFPullStatusResponse(
+            job_id=job_id,
+            status="completed",
+            stage=f"Found cached base model: {out_path.name}",
+            repo_id=repo_id,
+            filename=out_path.name,
+            size_bytes=out_path.stat().st_size,
+        )
+        with _HF_PULL_LOCK:
+            _HF_PULL_JOBS[job_id] = status
+        return status
+
+    status = HFPullStatusResponse(
+        job_id=job_id,
+        status="running",
+        stage=f"Queued Hugging Face pull for {repo_id}...",
+        repo_id=repo_id,
+    )
+    with _HF_PULL_LOCK:
+        _HF_PULL_JOBS[job_id] = status
+
+    worker = threading.Thread(
+        target=_run_hf_pull_worker,
+        args=(job_id, repo_id, out_path),
+        daemon=True,
+    )
+    worker.start()
+    return status
+
+
+@router.get("/hf/pull/{job_id}", response_model=HFPullStatusResponse)
+def get_hf_pull_status(job_id: str) -> HFPullStatusResponse:
+    with _HF_PULL_LOCK:
+        status = _HF_PULL_JOBS.get(job_id)
+    if status is None:
+        raise HTTPException(status_code=404, detail=f"HF pull job '{job_id}' not found.")
+    return status
+
+
+# --- 14. External API Keys & OpenAI-compatible RAG Chat Endpoint ---
+
+_API_KEYS_LOCK = threading.Lock()
+_API_KEYS: dict[str, dict[str, Any]] = {}
+
+
+@router.post("/keys", response_model=ApiKeyCreateResponse)
+def post_create_api_key(req: ApiKeyCreateRequest) -> ApiKeyCreateResponse:
+    api_key = f"rq_live_{secrets.token_hex(12)}"
+    bound_sources = list(req.source_ids or [])
+    with _API_KEYS_LOCK:
+        _API_KEYS[api_key] = {
+            "model_id": req.model_id,
+            "use_sources": bool(req.use_sources),
+            "source_ids": bound_sources,
+        }
+    return ApiKeyCreateResponse(
+        api_key=api_key,
+        model_id=req.model_id,
+        use_sources=bool(req.use_sources),
+        source_ids=bound_sources,
+        endpoint="/api/v1/chat/completions",
+    )
+
+
+@router.post("/v1/chat/completions")
+def post_external_chat_completions(
+    req: ExternalChatRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Missing Bearer API key.")
+    token = authorization.split(" ", 1)[1].strip()
+    with _API_KEYS_LOCK:
+        meta = _API_KEYS.get(token)
+    if meta is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired API key.")
+
+    user_messages = [m.content for m in req.messages if m.role == "user" and m.content.strip()]
+    if not user_messages:
+        raise HTTPException(status_code=400, detail="Request must contain at least one user message.")
+
+    prompt = user_messages[-1]
+    if meta["use_sources"]:
+        from backend.sources import build_grounded_prompt
+
+        source_ids = meta["source_ids"] if meta["source_ids"] else None
+        prompt, _ = build_grounded_prompt(prompt, source_ids=source_ids, top_k=3)
+
+    result = runtime_manager.run_single(
+        model_id=meta["model_id"],
+        prompt=prompt,
+        enable_tools=False,
+        enable_speculative=False,
+    )
+    if result.error:
+        raise HTTPException(status_code=500, detail=result.error)
+
+    return {
+        "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": result.model_id,
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": result.text},
+                "finish_reason": "stop",
+            }
+        ],
+        "usage": {
+            "prompt_tokens": 0,
+            "completion_tokens": result.completion_tokens,
+            "total_tokens": result.completion_tokens,
+        },
+    }

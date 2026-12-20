@@ -216,6 +216,7 @@ class ArenaResult(BaseModel):
     text: str
     ro_words_per_sec: float
     tokens_per_sec: float
+    completion_tokens: int = 0
     latency_ms: int
     ram_mb: float
     tool_calls: list[ArenaToolCall]
@@ -290,3 +291,47 @@ class LocalQuantizeStatusResponse(BaseModel):
     base_model: str
     results: list[LocalQuantizeResultItem] = Field(default_factory=list)
     error: str | None = None
+
+
+# --- 13. Pull Open-Weight Model from Hugging Face ---
+
+
+class HFPullRequest(BaseModel):
+    repo_id: str
+
+
+class HFPullStatusResponse(BaseModel):
+    job_id: str
+    status: Literal["running", "completed", "failed"]
+    stage: str
+    repo_id: str
+    filename: str | None = None
+    size_bytes: int | None = None
+    error: str | None = None
+
+
+# --- 14. External API Keys & OpenAI-compatible RAG endpoint ---
+
+
+class ApiKeyCreateRequest(BaseModel):
+    model_id: str
+    use_sources: bool = True
+    source_ids: list[str] | None = None
+
+
+class ApiKeyCreateResponse(BaseModel):
+    api_key: str
+    model_id: str
+    use_sources: bool
+    source_ids: list[str] = Field(default_factory=list)
+    endpoint: str
+
+
+class ExternalChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ExternalChatRequest(BaseModel):
+    model: str | None = None
+    messages: list[ExternalChatMessage]
