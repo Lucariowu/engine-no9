@@ -461,7 +461,7 @@ _LOCAL_QUANT_LOCK = threading.Lock()
 _LOCAL_QUANT_JOBS: dict[str, LocalQuantizeStatusResponse] = {}
 _LEVEL_TO_QTYPE: dict[str, str] = {
     "Q4_K_M": "Q4_K_M",
-    "IQ3_XXS_7B": "IQ3_XXS",
+    "IQ3_XXS_7B": "IQ3_M",
     "IQ3_XXS_3B": "IQ3_XXS",
     "IQ3_XXS": "IQ3_XXS",
     "IQ2_M": "IQ2_M",

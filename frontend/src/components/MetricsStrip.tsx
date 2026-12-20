@@ -27,12 +27,19 @@ export function MetricsStrip({ selectedLevels, metrics }: MetricsStripProps) {
             className={`flex flex-col gap-3 rounded-2xl p-4 ring-1 ring-inset ring-black/5 ${spec.pastelBg}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${spec.pastelBgStrong} ${spec.pastelText}`}
-              >
-                <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
-                {spec.label}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${spec.pastelBgStrong} ${spec.pastelText}`}
+                >
+                  <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
+                  {m.displayLabel}
+                </span>
+                {m.isFreshlyQuantized && (
+                  <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                    New
+                  </span>
+                )}
+              </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span
                   title={m.estQuantTimeDetail}

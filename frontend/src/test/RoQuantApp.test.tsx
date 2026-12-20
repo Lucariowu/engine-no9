@@ -266,9 +266,21 @@ describe('RoQuant single-page Material You app', () => {
     const metricsRegion = screen.getByRole('region', { name: 'Quantization metrics comparison' });
     expect(within(metricsRegion).getAllByText(/Est\. ~20s/i).length).toBe(2);
     expect(within(metricsRegion).getByText(/Est\. ~15s/i)).toBeInTheDocument();
+    expect(within(metricsRegion).getByText('Q4_K_M · 0.5B')).toBeInTheDocument();
+    expect(within(metricsRegion).getByText('IQ3_M · 0.5B')).toBeInTheDocument();
+    expect(within(metricsRegion).getByText('IQ2_M · 0.5B')).toBeInTheDocument();
+    expect(within(metricsRegion).queryByText(/7B|3B/)).not.toBeInTheDocument();
+
+    const sidebar = screen.getByRole('complementary', { name: 'Configuration sidebar' });
+    expect(within(sidebar).getByText('Q4_K_M · 0.5B')).toBeInTheDocument();
+    expect(within(sidebar).getByText('IQ3_M · 0.5B')).toBeInTheDocument();
+    expect(within(sidebar).getByText('IQ2_M · 0.5B')).toBeInTheDocument();
 
     const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
-    expect(within(outputRegion).getByText(/live-smoke_qwen25_05b_f16-q4_k_m/i)).toBeInTheDocument();
+    expect(within(outputRegion).getByText('Q4_K_M · 0.5B')).toBeInTheDocument();
+    expect(within(outputRegion).getByText('IQ3_M · 0.5B')).toBeInTheDocument();
+    expect(within(outputRegion).getByText('IQ2_M · 0.5B')).toBeInTheDocument();
+    expect(within(outputRegion).getByText(/artifacts\/live-smoke_qwen25_05b_f16-q4_k_m\.gguf/i)).toBeInTheDocument();
   });
 
   it('parses Markdown tables cleanly for Excel export', () => {

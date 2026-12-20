@@ -411,6 +411,7 @@ export function ConfigSidebar({
           {QUANT_LEVEL_ORDER.map((id) => {
             const spec = QUANT_LEVELS[id];
             const active = selectedLevels.includes(id);
+            const displayLabel = metrics?.[id]?.displayLabel ?? spec.label;
             const estShort = metrics?.[id]?.estQuantTimeShort ?? spec.estQuantTimeShort;
             const estDetail = metrics?.[id]?.estQuantTimeDetail ?? spec.estQuantTimeDetail;
             return (
@@ -431,7 +432,7 @@ export function ConfigSidebar({
                 ) : (
                   <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
                 )}
-                <span>{spec.label}</span>
+                <span>{displayLabel}</span>
                 <span className="tabular-nums rounded-full bg-white/75 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
                   {estShort}
                 </span>

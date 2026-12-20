@@ -474,7 +474,10 @@ export function App() {
               <OutputColumn
                 key={level}
                 level={level}
+                displayLabel={metrics?.[level]?.displayLabel}
                 activeModelId={metrics?.[level]?.modelId}
+                filePath={metrics?.[level]?.filePath}
+                isFreshlyQuantized={metrics?.[level]?.isFreshlyQuantized}
                 output={outputs[level]}
                 ragEnabled={ragEnabled}
                 onSaveWord={(out) => void handleSaveCardWord(out)}

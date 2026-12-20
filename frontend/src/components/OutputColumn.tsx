@@ -15,7 +15,10 @@ import type { ModelComparisonOutput, QuantLevelId } from '../api';
 
 interface OutputColumnProps {
   level: QuantLevelId;
+  displayLabel?: string;
   activeModelId?: string;
+  filePath?: string;
+  isFreshlyQuantized?: boolean;
   output?: ModelComparisonOutput;
   ragEnabled: boolean;
   onSaveWord: (output: ModelComparisonOutput) => void;
@@ -173,7 +176,10 @@ function MarkdownOutput({ content, ragEnabled }: { content: string; ragEnabled: 
 
 export function OutputColumn({
   level,
+  displayLabel,
   activeModelId,
+  filePath,
+  isFreshlyQuantized,
   output,
   ragEnabled,
   onSaveWord,
@@ -181,25 +187,32 @@ export function OutputColumn({
 }: OutputColumnProps) {
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const spec = QUANT_LEVELS[level];
+  const resolvedLabel = displayLabel ?? spec.label;
   const displayModelId = output?.modelId ?? activeModelId ?? spec.modelId;
+  const resolvedPath = output?.filePath ?? filePath ?? `artifacts/${displayModelId}.gguf`;
   const hasContent = Boolean(output && output.content.trim().length > 0);
   const showCitations = Boolean(ragEnabled && output && output.citations.length > 0);
 
   return (
     <article
-      aria-label={`${spec.label} output card`}
+      aria-label={`${resolvedLabel} output card`}
       className="flex h-full min-w-0 flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/80"
     >
       {/* Color-coded pastel header */}
       <div className={`flex flex-col gap-2 px-4 py-3.5 ${spec.pastelBg}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${spec.pastelBgStrong} ${spec.pastelText}`}
             >
               <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
-              {spec.label}
+              {resolvedLabel}
             </span>
+            {isFreshlyQuantized && (
+              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                Freshly Quantized
+              </span>
+            )}
             {output && (
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
@@ -233,8 +246,12 @@ export function OutputColumn({
           </div>
         </div>
 
-        <p className="truncate font-mono text-[11px] font-medium text-slate-600">
-          {displayModelId} · {spec.description}
+        <p
+          title={resolvedPath}
+          className="truncate font-mono text-[11px] font-medium text-slate-600"
+        >
+          {resolvedPath}
+          {output?.ramMb ? ` · ${Math.round(output.ramMb)} MB RAM` : ''}
         </p>
       </div>
 

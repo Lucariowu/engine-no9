@@ -72,6 +72,9 @@ export interface RagSource {
 export interface QuantLevelMetrics {
   level: QuantLevelId;
   modelId: string;
+  displayLabel: string;
+  filePath?: string;
+  isFreshlyQuantized?: boolean;
   existsOnDisk: boolean;
   sizeGb: number;
   sizeLabel: string;
@@ -93,6 +96,7 @@ export interface CitationRef {
 export interface ModelComparisonOutput {
   level: QuantLevelId;
   modelId: string;
+  filePath?: string;
   content: string;
   isStreaming: boolean;
   isLive: boolean;
@@ -279,6 +283,31 @@ function sanitizeStem(filename: string): string {
   return withoutExt.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'model';
 }
 
+const CUSTOM_QUANT_LABELS: Record<QuantLevelId, string> = {
+  Q4_K_M: 'Q4_K_M',
+  IQ3_XXS_7B: 'IQ3_M',
+  IQ3_XXS_3B: 'IQ3_XXS',
+  IQ2_M: 'IQ2_M',
+};
+
+/**
+ * Infers a concise parameter size tag (e.g. `0.5B`, `1.5B`, `3B`, `7B`) from a
+ * local model filename, falling back to an F16-size heuristic.
+ */
+export function inferModelTag(modelFile: ModelFileInfo): string {
+  const lower = modelFile.name.toLowerCase();
+  if (/(^|[^0-9])0[._-]?5b([^a-z0-9]|$)/.test(lower)) return '0.5B';
+  const match = lower.match(/(^|[^0-9])(\d+(?:[._]\d+)?)b([^a-z0-9]|$)/);
+  if (match) {
+    return `${match[2].replace('_', '.')}B`;
+  }
+  const gb = modelFile.sizeBytes / (1024 * 1024 * 1024);
+  if (gb < 1.3) return '0.5B';
+  if (gb < 3.5) return '1.5B';
+  if (gb < 7.0) return '3B';
+  return '7B+';
+}
+
 function buildDefaultMetrics(): Record<QuantLevelId, QuantLevelMetrics> {
   const result = {} as Record<QuantLevelId, QuantLevelMetrics>;
   for (const id of QUANT_LEVEL_ORDER) {
@@ -287,6 +316,9 @@ function buildDefaultMetrics(): Record<QuantLevelId, QuantLevelMetrics> {
     result[id] = {
       level: id,
       modelId: spec.modelId,
+      displayLabel: spec.label,
+      filePath: `artifacts/${spec.modelId}.gguf`,
+      isFreshlyQuantized: false,
       existsOnDisk: false,
       sizeGb: spec.baseSizeGb,
       sizeLabel: formatSizeGb(spec.baseSizeGb),
@@ -302,7 +334,7 @@ function buildDefaultMetrics(): Record<QuantLevelId, QuantLevelMetrics> {
 }
 
 /**
- * Dynamically scales expected quantized sizes, RAM, speed, and quantization
+ * Dynamically scales expected quantized sizes, RAM, speed, labels, and quantization
  * time estimates immediately when a user selects a local model file.
  */
 export function buildEstimatedMetricsForFile(
@@ -310,6 +342,7 @@ export function buildEstimatedMetricsForFile(
 ): Record<QuantLevelId, QuantLevelMetrics> {
   const baseGb = Math.max(0.25, modelFile.sizeBytes / (1024 * 1024 * 1024));
   const stem = sanitizeStem(modelFile.name);
+  const tag = inferModelTag(modelFile);
   const result = {} as Record<QuantLevelId, QuantLevelMetrics>;
 
   for (const id of QUANT_LEVEL_ORDER) {
@@ -334,9 +367,13 @@ export function buildEstimatedMetricsForFile(
     }
 
     const slugLevel = id.toLowerCase().replace(/[^a-z0-9_]+/g, '-');
+    const modelId = `live-${stem}-${slugLevel}`;
     result[id] = {
       level: id,
-      modelId: `live-${stem}-${slugLevel}`,
+      modelId,
+      displayLabel: `${CUSTOM_QUANT_LABELS[id]} · ${tag}`,
+      filePath: `artifacts/${modelId}.gguf`,
+      isFreshlyQuantized: false,
       existsOnDisk: false,
       sizeGb: estGb,
       sizeLabel: formatSizeGb(estGb),
@@ -483,6 +520,9 @@ export async function fetchBackendSnapshot(): Promise<BackendSnapshot> {
       metrics[id] = {
         level: id,
         modelId: spec.modelId,
+        displayLabel: spec.label,
+        filePath: `artifacts/${spec.modelId}.gguf`,
+        isFreshlyQuantized: false,
         existsOnDisk: Boolean(disk?.exists_on_disk),
         sizeGb,
         sizeLabel: formatSizeGb(sizeGb),
@@ -601,6 +641,7 @@ export async function quantizeAndLoad(params: {
     }
 
     const updated = buildEstimatedMetricsForFile(modelFile);
+    const tag = inferModelTag(modelFile);
     const baseGb = Math.max(0.25, modelFile.sizeBytes / (1024 * 1024 * 1024));
     for (const item of job.results) {
       const level = item.level as QuantLevelId;
@@ -610,6 +651,9 @@ export async function quantizeAndLoad(params: {
       updated[level] = {
         ...updated[level],
         modelId: item.model_id,
+        displayLabel: `${item.quant_type} · ${tag}`,
+        filePath: item.file_path,
+        isFreshlyQuantized: true,
         existsOnDisk: true,
         sizeGb: realGb,
         sizeLabel: formatSizeGb(realGb),
@@ -951,6 +995,7 @@ export async function runComparison(params: {
       state[level] = {
         level,
         modelId: activeModelId,
+        filePath: metrics[level]?.filePath,
         content: '',
         isStreaming: false,
         isLive: true,
@@ -1023,6 +1068,7 @@ export async function runComparison(params: {
         state[level] = {
           level,
           modelId: data.model_id || activeModelId,
+          filePath: metrics[level]?.filePath,
           content: data.text || '',
           isStreaming: false,
           isLive: true,
@@ -1067,6 +1113,7 @@ export async function runComparison(params: {
     state[level] = {
       level,
       modelId: activeModelId,
+      filePath: metrics[level]?.filePath,
       content: '',
       isStreaming: true,
       isLive: false,
