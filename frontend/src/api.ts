@@ -16,7 +16,15 @@
  * speed (t/s), and RAM are populated strictly from real backend measurements.
  */
 
-export type QuantLevelId = 'RAW' | 'Q4_K_M' | 'IQ3_XXS_7B' | 'IQ3_XXS_3B' | 'IQ2_M';
+export type QuantLevelId =
+  | 'RAW'
+  | 'Q4_K_M'
+  | 'IQ3_XXS_7B'
+  | 'IQ3_XXS_3B'
+  | 'IQ2_M'
+  | 'EN_IQ3_XXS_7B'
+  | 'EN_IQ3_XXS_3B'
+  | 'EN_IQ2_M';
 
 export type AppStatus = 'idle' | 'quantizing' | 'ready';
 
@@ -110,16 +118,33 @@ export interface BackendSnapshot {
   ragSources: RagSource[];
 }
 
-export const SELECTABLE_QUANT_LEVELS: Array<Exclude<QuantLevelId, 'RAW'>> = [
+export const RO_QUANT_LEVELS: Array<Exclude<QuantLevelId, 'RAW'>> = [
   'Q4_K_M',
   'IQ3_XXS_7B',
   'IQ3_XXS_3B',
   'IQ2_M',
 ];
 
+export const EN_QUANT_LEVELS: Array<Exclude<QuantLevelId, 'RAW'>> = [
+  'EN_IQ3_XXS_7B',
+  'EN_IQ3_XXS_3B',
+  'EN_IQ2_M',
+];
+
+export const SELECTABLE_QUANT_LEVELS: Array<Exclude<QuantLevelId, 'RAW'>> = [
+  ...RO_QUANT_LEVELS,
+  ...EN_QUANT_LEVELS,
+];
+
 export const QUANT_LEVEL_ORDER: QuantLevelId[] = [
   'RAW',
-  ...SELECTABLE_QUANT_LEVELS,
+  'Q4_K_M',
+  'IQ3_XXS_7B',
+  'EN_IQ3_XXS_7B',
+  'IQ3_XXS_3B',
+  'EN_IQ3_XXS_3B',
+  'IQ2_M',
+  'EN_IQ2_M',
 ];
 
 export const QUANT_LEVELS: Record<QuantLevelId, QuantLevelSpec> = {
@@ -198,6 +223,51 @@ export const QUANT_LEVELS: Record<QuantLevelId, QuantLevelSpec> = {
     dotColor: 'bg-amber-500',
     chipActive: 'bg-amber-100 text-amber-900 ring-2 ring-amber-400/70',
   },
+  EN_IQ3_XXS_7B: {
+    id: 'EN_IQ3_XXS_7B',
+    modelId: 'qwen25-7b-en-iq3xxs',
+    label: 'IQ3_XXS · 7B EN',
+    shortLabel: 'IQ3_XXS EN (7B)',
+    description: 'Calibrat EN (control) · 3-bit',
+    fp16ReferenceGb: 14.2,
+    pastelBg: 'bg-rose-50',
+    pastelBgStrong: 'bg-rose-100',
+    pastelText: 'text-rose-900',
+    pastelRing: 'ring-rose-300',
+    barColor: 'bg-rose-600',
+    dotColor: 'bg-rose-600',
+    chipActive: 'bg-rose-100 text-rose-900 ring-2 ring-rose-400/70',
+  },
+  EN_IQ3_XXS_3B: {
+    id: 'EN_IQ3_XXS_3B',
+    modelId: 'qwen25-3b-en-iq3xxs',
+    label: 'IQ3_XXS · 3B EN',
+    shortLabel: 'IQ3_XXS EN (3B)',
+    description: 'Calibrat EN (control) · 3B',
+    fp16ReferenceGb: 5.9,
+    pastelBg: 'bg-orange-50',
+    pastelBgStrong: 'bg-orange-100',
+    pastelText: 'text-orange-900',
+    pastelRing: 'ring-orange-300',
+    barColor: 'bg-orange-600',
+    dotColor: 'bg-orange-600',
+    chipActive: 'bg-orange-100 text-orange-900 ring-2 ring-orange-400/70',
+  },
+  EN_IQ2_M: {
+    id: 'EN_IQ2_M',
+    modelId: 'qwen25-3b-en-iq2m',
+    label: 'IQ2_M · 3B EN',
+    shortLabel: 'IQ2_M EN (3B)',
+    description: 'Calibrat EN (control) · 2-bit',
+    fp16ReferenceGb: 5.9,
+    pastelBg: 'bg-red-50',
+    pastelBgStrong: 'bg-red-100',
+    pastelText: 'text-red-900',
+    pastelRing: 'ring-red-300',
+    barColor: 'bg-red-600',
+    dotColor: 'bg-red-600',
+    chipActive: 'bg-red-100 text-red-900 ring-2 ring-red-400/70',
+  },
 };
 
 const CUSTOM_QUANT_LABELS: Record<Exclude<QuantLevelId, 'RAW'>, string> = {
@@ -205,6 +275,9 @@ const CUSTOM_QUANT_LABELS: Record<Exclude<QuantLevelId, 'RAW'>, string> = {
   IQ3_XXS_7B: 'IQ3_M',
   IQ3_XXS_3B: 'IQ3_XXS',
   IQ2_M: 'IQ2_M',
+  EN_IQ3_XXS_7B: 'IQ3_M',
+  EN_IQ3_XXS_3B: 'IQ3_XXS',
+  EN_IQ2_M: 'IQ2_M',
 };
 
 export const SAMPLE_PROMPTS: SamplePrompt[] = [
@@ -328,10 +401,11 @@ export function buildPendingMetricsForFile(
   for (const id of SELECTABLE_QUANT_LEVELS) {
     const slugLevel = id.toLowerCase().replace(/[^a-z0-9_]+/g, '-');
     const modelId = `live-${stem}-${slugLevel}`;
+    const langSuffix = id.startsWith('EN_') ? ' EN' : '';
     result[id] = {
       level: id,
       modelId,
-      displayLabel: `${CUSTOM_QUANT_LABELS[id]} · ${tag}`,
+      displayLabel: `${CUSTOM_QUANT_LABELS[id]} · ${tag}${langSuffix}`,
       filePath: `artifacts/${modelId}.gguf`,
       existsOnDisk: false,
       isFreshlyQuantized: false,
@@ -591,7 +665,7 @@ export async function quantizeAndLoad(params: {
       updated[level] = {
         ...updated[level],
         modelId: item.model_id,
-        displayLabel: `${item.quant_type} · ${tag}`,
+        displayLabel: `${item.quant_type} · ${tag}${level.startsWith('EN_') ? ' EN' : ''}`,
         filePath: item.file_path,
         isFreshlyQuantized: true,
         existsOnDisk: true,

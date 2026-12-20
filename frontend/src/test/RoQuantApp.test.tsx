@@ -23,6 +23,13 @@ describe('RoQuant single-page Material You app', () => {
     expect(screen.getByRole('heading', { name: 'Side-by-Side Comparison' })).toBeInTheDocument();
     expect(screen.getByText('Idle')).toBeInTheDocument();
 
+    // English baseline section renders all 3 control pills
+    expect(within(sidebar).getByText('Romanian-calibrated')).toBeInTheDocument();
+    expect(within(sidebar).getByText('English baseline (control)')).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: /IQ3_XXS · 7B EN/i })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: /IQ3_XXS · 3B EN/i })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('button', { name: /IQ2_M · 3B EN/i })).toBeInTheDocument();
+
     // Removed elements must not appear
     expect(screen.queryByText('Live Backend')).not.toBeInTheDocument();
     expect(screen.queryByText('Demo Mode')).not.toBeInTheDocument();
@@ -79,6 +86,80 @@ describe('RoQuant single-page Material You app', () => {
     expect(cards[1]).toHaveAttribute('aria-label', 'IQ3_XXS · 7B RO output card');
     expect(cards[2]).toHaveAttribute('aria-label', 'IQ3_XXS · 3B RO output card');
     expect(cards[3]).toHaveAttribute('aria-label', 'IQ2_M · 3B Ultra output card');
+  });
+
+  it('places English baseline directly beside its Romanian pair and runs it via POST /api/run', async () => {
+    const runCalls: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/models') {
+        return new Response(
+          JSON.stringify({
+            models: [
+              { id: 'qwen25-7b-q8_0', file_path: 'work/qwen25-7b-q8_0.gguf', size_mb: 7720.0, exists_on_disk: true },
+              { id: 'qwen25-7b-ro-q4km', file_path: 'artifacts/qwen25-7b-ro-q4km.gguf', size_mb: 4466.13, exists_on_disk: true },
+              { id: 'qwen25-7b-ro-dyn-iq3xxs', file_path: 'artifacts/qwen25-7b-ro-dyn-iq3xxs.gguf', size_mb: 3072.0, exists_on_disk: true },
+              { id: 'qwen25-7b-en-iq3xxs', file_path: 'artifacts/qwen25-7b-en-iq3xxs.gguf', size_mb: 3071.97, exists_on_disk: true },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/sources') {
+        return new Response(JSON.stringify({ sources: [] }), { status: 200 });
+      }
+      if (url === '/api/run') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { model_id: string };
+        runCalls.push(body.model_id);
+        return new Response(
+          JSON.stringify({
+            model_id: body.model_id,
+            model_name: body.model_id,
+            text: `Output from ${body.model_id}`,
+            ro_words_per_sec: 19.0,
+            tokens_per_sec: 22.0,
+            latency_ms: 1200,
+            ram_mb: 3100,
+            tool_calls: [],
+            error: null,
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Raw Initial · 7B')).toBeInTheDocument();
+    });
+
+    // Swap out IQ2_M · 3B Ultra for English baseline IQ3_XXS · 7B EN
+    fireEvent.click(screen.getByRole('button', { name: /IQ2_M · 3B Ultra/i }));
+    fireEvent.click(screen.getByRole('button', { name: /IQ3_XXS · 7B EN/i }));
+
+    const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
+    const cards = within(outputRegion).getAllByRole('article');
+    expect(cards[0]).toHaveAttribute('aria-label', 'Raw Initial · 7B output card');
+    expect(cards[1]).toHaveAttribute('aria-label', 'Q4_K_M · 7B RO output card');
+    expect(cards[2]).toHaveAttribute('aria-label', 'IQ3_XXS · 7B RO output card');
+    expect(cards[3]).toHaveAttribute('aria-label', 'IQ3_XXS · 7B EN output card');
+
+    const input = screen.getByLabelText('Shared Romanian prompt');
+    fireEvent.change(input, { target: { value: 'Explică scurt TVA în Moldova.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run comparison prompt' }));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Live').length).toBe(4);
+    });
+    expect(runCalls).toEqual([
+      'qwen25-7b-q8_0',
+      'qwen25-7b-ro-q4km',
+      'qwen25-7b-ro-dyn-iq3xxs',
+      'qwen25-7b-en-iq3xxs',
+    ]);
   });
 
   it('connects to live backend, runs POST /api/run sequentially, keeps single Download .gguf button, and exports per-card documents', async () => {
@@ -264,6 +345,9 @@ describe('RoQuant single-page Material You app', () => {
     expect(within(sidebar).getByText('Q4_K_M · 0.5B')).toBeInTheDocument();
     expect(within(sidebar).getByText('IQ3_M · 0.5B')).toBeInTheDocument();
     expect(within(sidebar).getByText('IQ2_M · 0.5B')).toBeInTheDocument();
+    expect(within(sidebar).getByText('IQ3_M · 0.5B EN')).toBeInTheDocument();
+    expect(within(sidebar).getByText('IQ3_XXS · 0.5B EN')).toBeInTheDocument();
+    expect(within(sidebar).getByText('IQ2_M · 0.5B EN')).toBeInTheDocument();
 
     const outputRegion = screen.getByRole('region', { name: 'Model output columns' });
     expect(within(outputRegion).getByText('Raw Initial · 0.5B')).toBeInTheDocument();

@@ -497,6 +497,9 @@ _LEVEL_TO_QTYPE: dict[str, str] = {
     "IQ3_XXS_3B": "IQ3_XXS",
     "IQ3_XXS": "IQ3_XXS",
     "IQ2_M": "IQ2_M",
+    "EN_IQ3_XXS_7B": "IQ3_M",
+    "EN_IQ3_XXS_3B": "IQ3_XXS",
+    "EN_IQ2_M": "IQ2_M",
     "Q8_0": "Q8_0",
 }
 
@@ -538,51 +541,79 @@ def _run_local_quantize_worker(
         work_dir.mkdir(parents=True, exist_ok=True)
         ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 
-        if calibration_mode == "custom" and custom_corpus_text and custom_corpus_text.strip():
-            corpus_path = work_dir / f"live_custom_corpus_{job_id}.txt"
-            corpus_path.write_text(custom_corpus_text.strip(), encoding="utf-8")
-            corpus_label = "custom Romanian dataset"
-        else:
-            corpus_path = REPO_ROOT / "corpus" / "cal_ro_full.txt"
-            if not corpus_path.is_file():
-                raise FileNotFoundError(f"Default calibration corpus not found: {corpus_path}")
-            corpus_label = "Default Romanian Corpus"
-
         size_mb = base_path.stat().st_size / (1024 * 1024)
         chunks = 12 if size_mb < 2000 else 24
         safe_stem = re.sub(r"[^a-z0-9._-]+", "-", base_path.stem.lower()).strip("-") or "model"
-        imatrix_path = work_dir / f"live_{safe_stem}.imatrix"
 
-        _update_local_quant_job(
-            job_id,
-            stage=f"Computing Romanian imatrix ({chunks} chunks, {corpus_label})...",
-            progress_pct=15,
-        )
-        forge_quantizer.compute_imatrix(
-            f16_gguf=base_path,
-            corpus_path=corpus_path,
-            out_imatrix=imatrix_path,
-            chunks=chunks,
-            ctx_size=512,
-        )
+        needs_ro = any(not lvl.startswith("EN_") for lvl in quant_levels)
+        needs_en = any(lvl.startswith("EN_") for lvl in quant_levels)
+
+        ro_imatrix_path: Path | None = None
+        en_imatrix_path: Path | None = None
+
+        if needs_ro:
+            if calibration_mode == "custom" and custom_corpus_text and custom_corpus_text.strip():
+                ro_corpus_path = work_dir / f"live_custom_corpus_{job_id}.txt"
+                ro_corpus_path.write_text(custom_corpus_text.strip(), encoding="utf-8")
+                ro_label = "custom Romanian dataset"
+            else:
+                ro_corpus_path = REPO_ROOT / "corpus" / "cal_ro_full.txt"
+                if not ro_corpus_path.is_file():
+                    raise FileNotFoundError(f"Default calibration corpus not found: {ro_corpus_path}")
+                ro_label = "Default Romanian Corpus"
+
+            ro_imatrix_path = work_dir / f"live_{safe_stem}.imatrix"
+            _update_local_quant_job(
+                job_id,
+                stage=f"Computing Romanian imatrix ({chunks} chunks, {ro_label})...",
+                progress_pct=15,
+            )
+            forge_quantizer.compute_imatrix(
+                f16_gguf=base_path,
+                corpus_path=ro_corpus_path,
+                out_imatrix=ro_imatrix_path,
+                chunks=chunks,
+                ctx_size=512,
+            )
+
+        if needs_en:
+            en_corpus_path = REPO_ROOT / "corpus" / "cal_en.txt"
+            if not en_corpus_path.is_file():
+                raise FileNotFoundError(f"English calibration corpus not found: {en_corpus_path}")
+            en_imatrix_path = work_dir / f"live_{safe_stem}_en.imatrix"
+            _update_local_quant_job(
+                job_id,
+                stage=f"Computing English baseline imatrix ({chunks} chunks, cal_en.txt)...",
+                progress_pct=25 if needs_ro else 15,
+            )
+            forge_quantizer.compute_imatrix(
+                f16_gguf=base_path,
+                corpus_path=en_corpus_path,
+                out_imatrix=en_imatrix_path,
+                chunks=chunks,
+                ctx_size=512,
+            )
 
         results: list[LocalQuantizeResultItem] = []
         total = max(1, len(quant_levels))
         for idx, level in enumerate(quant_levels):
+            is_en = level.startswith("EN_")
             qtype = _LEVEL_TO_QTYPE.get(level, "Q4_K_M")
             slug_level = re.sub(r"[^a-z0-9_]+", "-", level.lower()).strip("-")
             out_gguf = ARTIFACTS_DIR / f"live-{safe_stem}-{slug_level}.gguf"
+            active_imatrix = en_imatrix_path if is_en else ro_imatrix_path
+            lang_tag = "EN" if is_en else "RO"
             pct = 35 + int((idx / total) * 60)
             _update_local_quant_job(
                 job_id,
-                stage=f"Quantizing {base_path.name} -> {qtype} ({idx + 1}/{total})...",
+                stage=f"Quantizing {base_path.name} -> {qtype} {lang_tag} ({idx + 1}/{total})...",
                 progress_pct=pct,
             )
             t0 = time.perf_counter()
             forge_quantizer.quantize_model(
                 f16_gguf=base_path,
                 out_gguf=out_gguf,
-                imatrix_path=imatrix_path,
+                imatrix_path=active_imatrix,
                 quant_type=qtype,
                 allow_requantize=True,
                 write_modelfile=True,

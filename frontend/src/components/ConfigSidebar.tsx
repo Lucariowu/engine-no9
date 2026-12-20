@@ -12,8 +12,9 @@ import {
   X,
 } from 'lucide-react';
 import {
+  EN_QUANT_LEVELS,
   QUANT_LEVELS,
-  SELECTABLE_QUANT_LEVELS,
+  RO_QUANT_LEVELS,
   formatBytes,
 } from '../api';
 import type {
@@ -396,32 +397,72 @@ export function ConfigSidebar({
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {SELECTABLE_QUANT_LEVELS.map((id) => {
-            const spec = QUANT_LEVELS[id];
-            const active = selectedLevels.includes(id);
-            const displayLabel = metrics?.[id]?.displayLabel ?? spec.label;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleLevelClick(id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                  active
-                    ? spec.chipActive
-                    : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-slate-50'
-                }`}
-              >
-                {active ? (
-                  <Check className="h-3.5 w-3.5" />
-                ) : (
-                  <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
-                )}
-                <span>{displayLabel}</span>
-              </button>
-            );
-          })}
+        <div className="space-y-2.5">
+          <div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Romanian-calibrated
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {RO_QUANT_LEVELS.map((id) => {
+                const spec = QUANT_LEVELS[id];
+                const active = selectedLevels.includes(id);
+                const displayLabel = metrics?.[id]?.displayLabel ?? spec.label;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleLevelClick(id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                      active
+                        ? spec.chipActive
+                        : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-slate-50'
+                    }`}
+                  >
+                    {active ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
+                    )}
+                    <span>{displayLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              English baseline (control)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {EN_QUANT_LEVELS.map((id) => {
+                const spec = QUANT_LEVELS[id];
+                const active = selectedLevels.includes(id);
+                const displayLabel = metrics?.[id]?.displayLabel ?? spec.label;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleLevelClick(id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                      active
+                        ? spec.chipActive
+                        : 'bg-white text-slate-600 ring-1 ring-slate-200/80 hover:bg-slate-50'
+                    }`}
+                  >
+                    {active ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <span className={`h-2 w-2 rounded-full ${spec.dotColor}`} />
+                    )}
+                    <span>{displayLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <p className="text-xs text-slate-500">

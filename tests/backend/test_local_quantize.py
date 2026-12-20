@@ -93,3 +93,69 @@ def test_download_model_gguf_streams_file_and_404s_missing(tmp_path: Path, monke
 
     missing = client.get("/api/models/nonexistent-gguf-id/download")
     assert missing.status_code == 404
+
+
+def test_quantize_local_supports_ro_and_en_baselines(tmp_path: Path, monkeypatch) -> None:
+    work_dir = tmp_path / "work"
+    artifacts_dir = tmp_path / "artifacts"
+    corpus_dir = tmp_path / "corpus"
+    work_dir.mkdir()
+    artifacts_dir.mkdir()
+    corpus_dir.mkdir()
+
+    base_gguf = work_dir / "tiny_05b_f16.gguf"
+    base_gguf.write_bytes(b"GGUF" * 1024)
+    (corpus_dir / "cal_ro_full.txt").write_text("Republica Moldova Chișinău", encoding="utf-8")
+    (corpus_dir / "cal_en.txt").write_text("Moldova English calibration baseline", encoding="utf-8")
+
+    monkeypatch.setattr(routes, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(routes, "ARTIFACTS_DIR", artifacts_dir)
+
+    imatrix_corpora: list[str] = []
+    quant_calls: list[tuple[str, str]] = []
+
+    fake_quantizer = MagicMock()
+
+    def fake_compute_imatrix(f16_gguf, corpus_path, out_imatrix, **kwargs):  # noqa: ANN001, ANN003
+        del f16_gguf, kwargs
+        imatrix_corpora.append(Path(corpus_path).name)
+        Path(out_imatrix).write_bytes(b"IMTX")
+        return {"imatrix_path": str(out_imatrix)}
+
+    def fake_quantize_model(f16_gguf, out_gguf, imatrix_path, quant_type, **kwargs):  # noqa: ANN001, ANN003
+        del f16_gguf, kwargs
+        quant_calls.append((Path(imatrix_path).name, quant_type))
+        Path(out_gguf).write_bytes(b"Q" * 2048)
+        return {"out_gguf": str(out_gguf)}
+
+    fake_quantizer.compute_imatrix.side_effect = fake_compute_imatrix
+    fake_quantizer.quantize_model.side_effect = fake_quantize_model
+    import forge
+    monkeypatch.setattr(forge, "quantizer", fake_quantizer, raising=False)
+    monkeypatch.setitem(__import__("sys").modules, "forge.quantizer", fake_quantizer)
+
+    client = TestClient(app)
+    start = client.post(
+        "/api/quantize-local",
+        json={"filename": "tiny_05b_f16.gguf", "quant_levels": ["IQ3_XXS_3B", "EN_IQ3_XXS_3B"]},
+    )
+    assert start.status_code == 200
+    job_id = start.json()["job_id"]
+
+    status_data = None
+    for _ in range(30):
+        poll = client.get(f"/api/quantize-local/{job_id}")
+        assert poll.status_code == 200
+        status_data = poll.json()
+        if status_data["status"] in {"completed", "failed"}:
+            break
+        time.sleep(0.05)
+
+    assert status_data is not None
+    assert status_data["status"] == "completed", status_data.get("error")
+    assert imatrix_corpora == ["cal_ro_full.txt", "cal_en.txt"]
+    assert quant_calls == [
+        ("live_tiny_05b_f16.imatrix", "IQ3_XXS"),
+        ("live_tiny_05b_f16_en.imatrix", "IQ3_XXS"),
+    ]
+    assert [r["level"] for r in status_data["results"]] == ["IQ3_XXS_3B", "EN_IQ3_XXS_3B"]
